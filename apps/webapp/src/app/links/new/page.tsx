@@ -120,6 +120,28 @@ export default function NewLinkPage() {
         display: 'flex', flexDirection: 'column', gap: 24,
         padding: 16, flex: 1, maxWidth: 512, width: '100%',
       }}>
+        {/* Guide rapide */}
+        <div style={{
+          background: 'var(--ae-blue-bg-soft)', border: '1px solid var(--ae-blue-bg)',
+          borderRadius: 10, padding: '14px 16px',
+        }}>
+          <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--ae-primary-strong)', margin: '0 0 10px' }}>
+            Comment créer mon alerte ?
+          </p>
+          <ol style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {[
+              'Allez sur France Travail, LinkedIn, WTTJ ou un autre site ci-dessous',
+              'Faites votre recherche habituelle (métier, lieu, type de contrat…)',
+              'Copiez l\'URL de la page de résultats depuis la barre d\'adresse',
+              'Collez-la ici — alertemploi surveille cette recherche pour vous',
+            ].map((step, i) => (
+              <li key={i} style={{ fontSize: 12, color: 'var(--ae-text-body)', lineHeight: 1.5 }}>
+                {step}
+              </li>
+            ))}
+          </ol>
+        </div>
+
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <label style={{ fontSize: 13, fontWeight: 500, color: 'var(--ae-text)' }}>
             URL de recherche

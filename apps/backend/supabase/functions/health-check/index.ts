@@ -103,11 +103,11 @@ Deno.serve(async (req) => {
       problems.push(`${recentJobs.length} offres trouvées mais aucun email envoyé`);
     }
     if (activeLinks.length > 0 && recentJobs.length === 0) {
-      if (hoursSinceLastJob > 72) {
-        // No new job in 3 days despite active links → real outage
+      if (hoursSinceLastJob > 4) {
+        // No new job in 4h despite active links → real outage
         problems.push(`Aucune offre insérée depuis ${Math.round(hoursSinceLastJob)}h avec ${activeLinks.length} alerte(s) active(s) — scan en panne ?`);
       }
-      // If < 72h: normal (JobSpy returned duplicates only). Already reported in facts.
+      // If < 4h: normal (all duplicates). Already reported in facts.
     }
 
     verdict = problems.length === 0 ? 'ok' : 'alert';
