@@ -47,6 +47,9 @@ Nx + pnpm workspaces (`apps/*`, `libraries/*`). Only `apps/webapp`, `apps/backen
 - `health-check` — daily 05:00 UTC, vérifie que les scans et emails tournent ; alerte si aucune offre en 4h avec des alertes actives
 - `watchdog` — toutes les heures (:10), alerte immédiate si aucune offre depuis 90 min (anti-spam : cooldown 2h)
 - `send-reengagement` — one-shot (déc 2026, à supprimer) : emails d'excuse aux 4 utilisateurs lésés par la panne nov-déc
+- `send-trial-reengagement` — daily 11:00 UTC, re-engagement des essais expirés non convertis (J+1 et J+7 après expiry) ; anti-spam 10 j
+- `send-engagement` — daily 12:00 UTC, deux cas : activation J+2 (essai sans lien, anti-spam 10 j) + rétention abonné sans lien (anti-spam 30 j)
+- `send-weekly-summary` — tous les lundis 08:00 UTC, résumé hebdo des nouvelles offres ; silencieux si 0 offre ; anti-spam 6 j
 - `_shared/` — code shared across functions (must be self-contained per Edge Functions constraint below): `parsers/` (one file per job board), `jobListParser.ts` (dispatches to the right parser per `JobSite`/`SiteProvider`), `emails/`, `subscription.ts` (trial/plan gating), `fetchLinkContent.ts` (JobSpy/Browserless fetch shared by `scan-urls` and `cron-scan`), `advancedMatching.ts` (Pro company blacklist), `urlSafety.ts` (SSRF guard)
 
 ### Web app (`apps/webapp/src/app/`)
@@ -233,7 +236,8 @@ Testé end-to-end avec compte `+test2` (supprimé après test) :
 - **Local checks**: `pnpm typecheck` confirmé sans erreur sur webapp + core (2026-11-15) via `npx tsc --noEmit`.
   Husky/lint-staged ne tourne pas sur le serveur (pnpm non dans PATH système) — Vercel build reste le garde-fou.
 - `scan_queue` table: unused, locked down (RLS, no policies), deliberately left in place.
-- **send-reengagement** : à supprimer une fois confirmé que les 4 utilisateurs ont bien reçu l'email (envoyé 2026-12-01).
+- **send-reengagement** : à supprimer une fois confirmé que les 4 utilisateurs ont bien reçu l'email (envoyé 2026-12-01). Livraison confirmée via health-check (8 emails, 0 sans destinataire).
+- **Email engagement/re-engagement** : séquence complète déployée le 2026-12-01 — `send-trial-reengagement` (J+1/J+7), `send-engagement` (activation J+2 + rétention abonnés), `send-weekly-summary` (lundi 08h UTC).
 
 ### Bundle optimizations (2026-11-17)
 - `sideEffects: false` dans `@alertemploi/ui/package.json`
@@ -247,12 +251,15 @@ Testé end-to-end avec compte `+test2` (supprimé après test) :
   with `sql=select timestamp, event_message from function_logs ...` (the CLI has no `functions logs`).
 - **SQL without `supabase link`**: `POST api.supabase.com/v1/projects/{ref}/database/query` with a
   personal access token. No local migration history — schema/grant changes are applied to the remote DB.
-- **pg_cron jobs** (5 active):
+- **pg_cron jobs** (8 active):
   - `auto-scan-jobs` every 30 min → `cron-scan`
   - `daily-health-check` daily 05:00 UTC → `health-check` (checks jobs inserted + emails sent in last 24h, emails report to founder)
   - `daily-trial-reminders` daily 09:00 → `send-trial-reminder`
   - `send-onboarding-reminder` every hour → `send-onboarding-reminder` (email J+1 aux nouveaux inscrits)
   - `hourly-watchdog` every hour (:10) → `watchdog` (alerte si scan en panne depuis 90 min)
+  - `daily-trial-reengagement` daily 11:00 UTC → `send-trial-reengagement` (essais expirés J+1/J+7 non convertis)
+  - `daily-engagement` daily 12:00 UTC → `send-engagement` (activation J+2 + rétention abonnés sans lien)
+  - `weekly-summary` every Monday 08:00 UTC → `send-weekly-summary` (résumé hebdo offres)
   `cron.job` stores `F2A_WEBHOOK_SECRET` in plaintext in its command (standard pg_cron + pg_net pattern, not API-exposed).
 - **Postgres grants gotcha**: new functions get `EXECUTE` for `PUBLIC`; revoking from `anon`/`authenticated`
   alone does nothing — revoke from `PUBLIC`.
