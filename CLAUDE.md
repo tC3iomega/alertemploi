@@ -228,9 +228,8 @@ Testé end-to-end avec compte `+test2` (supprimé après test) :
 
 ### Still open
 - **Company blacklist** exclusion not yet observed on a real scan (code path deployed, `cron-scan` works).
-- **Auth hardening** (partial): Cloudflare Turnstile (invisible) déployé sur register, login, forgot-password
-  (2026-11-15). Reste à faire dans Supabase Dashboard → Authentication :
-  `password_min_length` → 8 (actuellement 6), `security_update_password_require_reauthentication` → true.
+- **Auth hardening** ✅ : Cloudflare Turnstile (invisible) sur register/login/forgot-password (2026-11-15) ;
+  `password_min_length` = 8 et `security_update_password_require_reauthentication` = true (2026-12-01, via Management API).
 - **Local checks**: `pnpm typecheck` confirmé sans erreur sur webapp + core (2026-11-15) via `npx tsc --noEmit`.
   Husky/lint-staged ne tourne pas sur le serveur (pnpm non dans PATH système) — Vercel build reste le garde-fou.
 - `scan_queue` table: unused, locked down (RLS, no policies), deliberately left in place.
