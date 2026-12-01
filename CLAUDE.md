@@ -37,13 +37,16 @@ Nx + pnpm workspaces (`apps/*`, `libraries/*`). Only `apps/webapp`, `apps/backen
 - `libraries/ui` — shared React components/hooks used by the webapp.
 
 ### Supabase Edge Functions (`apps/backend/supabase/functions/`)
-- `cron-scan` — runs every 30 min, triggers scraping across job boards
+- `cron-scan` — runs every 30 min, triggers scraping across job boards. Répond HTTP 202 immédiatement via `EdgeRuntime.waitUntil()` pour contourner le timeout 5 s de pg_net (fix 2026-12-01 après panne silencieuse de 14 jours)
 - `scan-urls` — scans a user's saved search links for new jobs; also gates access based on trial/subscription status
 - `scan-job-description` — parses a single job posting's description (not called by the webapp today)
 - `create-link` — creates a new saved search
 - `handle-stripe-webhook` — Stripe billing events (see Stripe section below)
 - `send-welcome-email` / `send-trial-reminder` — MailerSend-triggered emails
 - `post-scan-hook` — runs after a scan completes
+- `health-check` — daily 05:00 UTC, vérifie que les scans et emails tournent ; alerte si aucune offre en 4h avec des alertes actives
+- `watchdog` — toutes les heures (:10), alerte immédiate si aucune offre depuis 90 min (anti-spam : cooldown 2h)
+- `send-reengagement` — one-shot (déc 2026, à supprimer) : emails d'excuse aux 4 utilisateurs lésés par la panne nov-déc
 - `_shared/` — code shared across functions (must be self-contained per Edge Functions constraint below): `parsers/` (one file per job board), `jobListParser.ts` (dispatches to the right parser per `JobSite`/`SiteProvider`), `emails/`, `subscription.ts` (trial/plan gating), `fetchLinkContent.ts` (JobSpy/Browserless fetch shared by `scan-urls` and `cron-scan`), `advancedMatching.ts` (Pro company blacklist), `urlSafety.ts` (SSRF guard)
 
 ### Web app (`apps/webapp/src/app/`)
@@ -173,7 +176,7 @@ other subscription are ignored — otherwise cancelling a stale duplicate would 
 - JobSpy (Python/Fly.io): LinkedIn + Indeed
 - Custom parsers: France Travail, WTTJ, HelloWork, Cadremploi, APEC
 - Browserless: JS-heavy job board pages
-- France Travail API is blocked by SonicWall at Quentin's workplace — works fine from home/Mac Mini
+- France Travail API is blocked by SonicWall at Quentin's workplace — works fine from the dev server (192.168.1.77)
 - **SMTP MailerSend** (2026-11-17) : Supabase Auth configuré avec SMTP custom `smtp.mailersend.net:587`
   (credentials dans Supabase Dashboard → Authentication → SMTP Settings, ne pas stocker ici) —
   fix pour l'erreur `535 Authentication failed` du relay Supabase natif.
@@ -230,14 +233,8 @@ Testé end-to-end avec compte `+test2` (supprimé après test) :
   `password_min_length` → 8 (actuellement 6), `security_update_password_require_reauthentication` → true.
 - **Local checks**: `pnpm typecheck` confirmé sans erreur sur webapp + core (2026-11-15) via `npx tsc --noEmit`.
   Husky/lint-staged ne tourne pas sur le serveur (pnpm non dans PATH système) — Vercel build reste le garde-fou.
-- Unused Vercel env vars: `NEXT_PUBLIC_STRIPE_MONTHLY_PRICE_ID`, `NEXT_PUBLIC_STRIPE_YEARLY_PRICE_ID`,
-  `NEXT_PUBLIC_STRIPE_PORTAL_LINK` (not referenced in code — à supprimer manuellement dans Vercel Settings).
 - `scan_queue` table: unused, locked down (RLS, no policies), deliberately left in place.
-- **Parsers/Browserless** (2026-11-17): `cron-scan` + `scan-urls` redéployées avec les fixes Cadremploi,
-  APEC et WTTJ Browserless. Vérifier les logs au prochain scan (30 min) pour confirmer le bon fonctionnement.
-- **Meteojob + Google Jobs** (2026-11-17): 2 nouveaux job boards ajoutés. Sites DB: id=15 (meteojob),
-  id=16 (google). `cron-scan` + `scan-urls` redéployées. Meteojob: parser HTML Angular SSR. Google Jobs:
-  route via JobSpy (site='google'), URL google.fr/search?q=...&ibp=htl;jobs. À valider au prochain scan.
+- **send-reengagement** : à supprimer une fois confirmé que les 4 utilisateurs ont bien reçu l'email (envoyé 2026-12-01).
 
 ### Bundle optimizations (2026-11-17)
 - `sideEffects: false` dans `@alertemploi/ui/package.json`
@@ -251,11 +248,12 @@ Testé end-to-end avec compte `+test2` (supprimé après test) :
   with `sql=select timestamp, event_message from function_logs ...` (the CLI has no `functions logs`).
 - **SQL without `supabase link`**: `POST api.supabase.com/v1/projects/{ref}/database/query` with a
   personal access token. No local migration history — schema/grant changes are applied to the remote DB.
-- **pg_cron jobs** (4 active):
+- **pg_cron jobs** (5 active):
   - `auto-scan-jobs` every 30 min → `cron-scan`
   - `daily-health-check` daily 05:00 UTC → `health-check` (checks jobs inserted + emails sent in last 24h, emails report to founder)
   - `daily-trial-reminders` daily 09:00 → `send-trial-reminder`
   - `send-onboarding-reminder` every hour → `send-onboarding-reminder` (email J+1 aux nouveaux inscrits)
+  - `hourly-watchdog` every hour (:10) → `watchdog` (alerte si scan en panne depuis 90 min)
   `cron.job` stores `F2A_WEBHOOK_SECRET` in plaintext in its command (standard pg_cron + pg_net pattern, not API-exposed).
 - **Postgres grants gotcha**: new functions get `EXECUTE` for `PUBLIC`; revoking from `anon`/`authenticated`
   alone does nothing — revoke from `PUBLIC`.
