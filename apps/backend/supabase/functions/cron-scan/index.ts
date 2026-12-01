@@ -12,26 +12,9 @@ import { parseJobsListUrl } from '../_shared/jobListParser.ts';
 import { createLoggerWithMeta } from '../_shared/logger.ts';
 import { checkUserSubscription } from '../_shared/subscription.ts';
 
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: CORS_HEADERS });
-  }
-
-  const logger = createLoggerWithMeta({ function: 'cron-scan' });
-
-  // Vérifier le webhook secret pour sécuriser le cron
-  const authHeader = req.headers.get('Authorization');
-  const env = parseEnv();
-  if (authHeader !== `Bearer ${env.f2aWebhookSecret}`) {
-    logger.error('Unauthorized cron-scan call');
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-      status: 401,
-      headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
-    });
-  }
-
+async function runScan(env: ReturnType<typeof parseEnv>, logger: ReturnType<typeof createLoggerWithMeta>) {
   const supabaseAdmin = createClient(env.supabaseUrl, env.supabaseServiceRoleKey);
-try {
+  try {
     logger.info('cron-scan: starting...');
 
     // Récupérer tous les liens actifs avec leurs users
@@ -201,14 +184,35 @@ if (parseFailed) {
     }
 
     logger.info(`cron-scan: done. Total new jobs: ${totalNewJobs}, alert emails sent: ${emailsSent}`);
-    return new Response(JSON.stringify({ totalNewJobs, emailsSent }), {
-      headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
-    });
-
   } catch (error) {
     logger.error(`cron-scan error: ${getExceptionMessage(error)}`);
-    return new Response(JSON.stringify({ errorMessage: getExceptionMessage(error, true) }), {
+  }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: CORS_HEADERS });
+  }
+
+  const logger = createLoggerWithMeta({ function: 'cron-scan' });
+  const env = parseEnv();
+
+  const authHeader = req.headers.get('Authorization');
+  if (authHeader !== `Bearer ${env.f2aWebhookSecret}`) {
+    logger.error('Unauthorized cron-scan call');
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
       headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
     });
   }
+
+  logger.info('cron-scan: accepted, running in background');
+  // EdgeRuntime.waitUntil keeps the function alive after the response is sent,
+  // so pg_net (5 s timeout) gets its 202 immediately while the scan runs to completion.
+  EdgeRuntime.waitUntil(runScan(env, logger));
+
+  return new Response(JSON.stringify({ started: true }), {
+    status: 202,
+    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
+  });
 });
