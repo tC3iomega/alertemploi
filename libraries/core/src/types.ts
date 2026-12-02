@@ -63,6 +63,7 @@ export type Profile = {
   id: number; user_id: string; stripe_customer_id?: string; stripe_subscription_id?: string;
   plan: SubscriptionTier; trial_ends_at: string; subscription_ends_at?: string;
   email_alerts_enabled: boolean; alert_frequency: string; created_at: string; updated_at: string;
+  excluded_keywords?: string[];
 };
 export type AdvancedMatchingConfig = {
   id: number; user_id: string; blacklisted_companies: string[];

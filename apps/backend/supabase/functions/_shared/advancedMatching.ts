@@ -104,19 +104,50 @@ export async function loadCompanyBlacklist({
 }
 
 /**
+ * Load a user's excluded keywords from their profile.
+ * Available to all users (not Pro-gated).
+ */
+export async function loadKeywordFilters({
+  supabaseAdminClient,
+  userId,
+}: {
+  supabaseAdminClient: SupabaseClient<DbSchema, 'public'>;
+  userId: string;
+}): Promise<string[]> {
+  const { data, error } = await supabaseAdminClient
+    .from('profiles')
+    .select('excluded_keywords')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return (data as any)?.excluded_keywords ?? [];
+}
+
+/**
  * Status (and exclusion reason) a freshly scanned job should be inserted with.
  */
 export function getInitialJobStatus<S extends JobStatus>({
   companyName,
+  title,
   blacklist,
+  keywordFilters = [],
   defaultStatus,
 }: {
   companyName: string;
+  title?: string;
   blacklist: Set<string>;
+  keywordFilters?: string[];
   defaultStatus: S;
 }): { status: S | 'excluded_by_advanced_matching'; exclude_reason?: string } {
   if (blacklist.has(normalizeCompanyName(companyName))) {
     return { status: 'excluded_by_advanced_matching', exclude_reason: `${companyName} est dans votre blacklist.` };
+  }
+  if (title && keywordFilters.length > 0) {
+    const lower = title.toLowerCase();
+    const matched = keywordFilters.find((kw) => lower.includes(kw.toLowerCase()));
+    if (matched) {
+      return { status: 'excluded_by_advanced_matching', exclude_reason: `Mot-clé filtré : "${matched}"` };
+    }
   }
   return { status: defaultStatus };
 }

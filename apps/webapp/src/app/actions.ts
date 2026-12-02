@@ -353,6 +353,43 @@ export async function createPortalSession() {
   return { url: session.url };
 }
 
+export async function getKeywordFilters(): Promise<string[]> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return [];
+    const { data } = await (supabase as any).from('profiles').select('excluded_keywords').eq('user_id', user.id).maybeSingle();
+    return (data as any)?.excluded_keywords ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function updateKeywordFilters(keywords: string[]): Promise<{ error?: string }> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { error: 'Non authentifié' };
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+    const res = await fetch(`${url}/rest/v1/profiles?user_id=eq.${user.id}`, {
+      method: 'PATCH',
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify({ excluded_keywords: keywords }),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    revalidatePath('/filters');
+    return {};
+  } catch (error) {
+    return { error: getExceptionMessage(error, true) };
+  }
+}
+
 export async function getCompanyBlacklist(): Promise<string[]> {
   try {
     const api = await buildApi();
