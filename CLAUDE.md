@@ -49,6 +49,7 @@ Nx + pnpm workspaces (`apps/*`, `libraries/*`). Only `apps/webapp`, `apps/backen
 - `send-reengagement` — one-shot (déc 2026, à supprimer) : emails d'excuse aux 4 utilisateurs lésés par la panne nov-déc
 - `send-trial-reengagement` — daily 11:00 UTC, re-engagement des essais expirés non convertis (J+1 et J+7 après expiry) ; anti-spam 10 j
 - `send-engagement` — daily 12:00 UTC, deux cas : activation J+2 (essai sans lien, anti-spam 10 j) + rétention abonné sans lien (anti-spam 30 j)
+- `send-midtrial-nudge` — daily 10:00 UTC, J+3 après inscription (68-76h) : montre le nb d'offres trouvées + jours restants + CTA /upgrade ; condition : ≥ 1 lien + ≥ 1 offre ; anti-spam 5 j
 - `send-weekly-summary` — tous les lundis 08:00 UTC, résumé hebdo des nouvelles offres ; silencieux si 0 offre ; anti-spam 6 j
 - `_shared/` — code shared across functions (must be self-contained per Edge Functions constraint below): `parsers/` (one file per job board), `jobListParser.ts` (dispatches to the right parser per `JobSite`/`SiteProvider`), `emails/`, `subscription.ts` (trial/plan gating), `fetchLinkContent.ts` (JobSpy/Browserless fetch shared by `scan-urls` and `cron-scan`), `advancedMatching.ts` (Pro company blacklist), `urlSafety.ts` (SSRF guard)
 
@@ -251,14 +252,15 @@ Testé end-to-end avec compte `+test2` (supprimé après test) :
   with `sql=select timestamp, event_message from function_logs ...` (the CLI has no `functions logs`).
 - **SQL without `supabase link`**: `POST api.supabase.com/v1/projects/{ref}/database/query` with a
   personal access token. No local migration history — schema/grant changes are applied to the remote DB.
-- **pg_cron jobs** (8 active):
+- **pg_cron jobs** (9 active):
   - `auto-scan-jobs` every 30 min → `cron-scan`
   - `daily-health-check` daily 05:00 UTC → `health-check` (checks jobs inserted + emails sent in last 24h, emails report to founder)
   - `daily-trial-reminders` daily 09:00 → `send-trial-reminder`
-  - `send-onboarding-reminder` every hour → `send-onboarding-reminder` (email J+1 aux nouveaux inscrits)
-  - `hourly-watchdog` every hour (:10) → `watchdog` (alerte si scan en panne depuis 90 min)
+  - `daily-midtrial-nudge` daily 10:00 UTC → `send-midtrial-nudge` (J+3 : offres détectées + jours restants)
   - `daily-trial-reengagement` daily 11:00 UTC → `send-trial-reengagement` (essais expirés J+1/J+7 non convertis)
   - `daily-engagement` daily 12:00 UTC → `send-engagement` (activation J+2 + rétention abonnés sans lien)
+  - `send-onboarding-reminder` every hour → `send-onboarding-reminder` (email J+1 aux nouveaux inscrits)
+  - `hourly-watchdog` every hour (:10) → `watchdog` (alerte si scan en panne depuis 90 min)
   - `weekly-summary` every Monday 08:00 UTC → `send-weekly-summary` (résumé hebdo offres)
   `cron.job` stores `F2A_WEBHOOK_SECRET` in plaintext in its command (standard pg_cron + pg_net pattern, not API-exposed).
 - **Postgres grants gotcha**: new functions get `EXECUTE` for `PUBLIC`; revoking from `anon`/`authenticated`
