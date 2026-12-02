@@ -4,6 +4,7 @@ import { ThemeProvider } from './components/themeProvider';
 import './globals.css';
 import { Analytics } from '@vercel/analytics/next';
 import { MatomoAnalytics } from './components/matomo';
+import { PHProvider } from './providers/PosthogProvider';
 import { SITE_NAME, SITE_URL, buildJsonLd } from './seo';
 
 export const metadata: Metadata = {
@@ -73,7 +74,7 @@ export default function RootLayout({
   return (
     <html lang="fr" suppressHydrationWarning>
       <body className="min-h-screen min-w-screen antialiased">
-        <ThemeProvider>{children}</ThemeProvider>
+        <PHProvider><ThemeProvider>{children}</ThemeProvider></PHProvider>
         <script
           type="application/ld+json"
           // Données structurées : éligibilité aux résultats enrichis (FAQ) et description

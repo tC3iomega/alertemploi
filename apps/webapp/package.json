@@ -13,7 +13,8 @@
   "dependencies": {
     "@alertemploi/core": "workspace:*",
     "@alertemploi/ui": "workspace:*",
-    "@vercel/analytics": "^2.0.1"
+    "@vercel/analytics": "^2.0.1",
+    "posthog-js": "^1.456.6"
   },
   "devDependencies": {
     "@next/bundle-analyzer": "^16.4.6",

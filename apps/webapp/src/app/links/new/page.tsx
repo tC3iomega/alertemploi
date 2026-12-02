@@ -2,12 +2,14 @@
 
 import { createLink, listSites } from '@/app/actions';
 import { useRouter } from 'next/navigation';
+import { usePostHog } from 'posthog-js/react';
 import { useEffect, useState } from 'react';
 
 type Site = { id: number; name: string; provider: string; urls: string[]; deprecated?: boolean };
 
 export default function NewLinkPage() {
   const router = useRouter();
+  const posthog = usePostHog();
   const [url, setUrl] = useState('');
   const [title, setTitle] = useState('');
   const [sites, setSites] = useState<Site[]>([]);
@@ -61,6 +63,7 @@ export default function NewLinkPage() {
     if (result.error) {
       setError(result.error);
     } else {
+      posthog?.capture('link_created', { site: detectedSite?.name ?? 'unknown' });
       setSuccess(true);
       setTimeout(() => router.push('/jobs/list/new'), 2500);
     }

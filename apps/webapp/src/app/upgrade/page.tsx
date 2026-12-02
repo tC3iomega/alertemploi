@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { usePostHog } from 'posthog-js/react';
 import { createCheckoutSession, createTrialCheckoutSession } from '@/app/actions';
 import styles from './upgrade.module.css';
 import { Logo } from '@/app/components/Logo';
@@ -24,6 +25,7 @@ const PRO_FEATURES = [
 
 export default function UpgradePage() {
   const router = useRouter();
+  const posthog = usePostHog();
   const [loading, setLoading] = useState<string | null>(null);
   const [trialLoading, setTrialLoading] = useState(false);
   const [isAnnual, setIsAnnual] = useState(true);
@@ -42,6 +44,9 @@ export default function UpgradePage() {
 
   async function handleCheckout(priceId: string) {
     setLoading(priceId);
+    const tier = priceId.includes('1UGQGDV') ? 'basic' : 'pro';
+    const cadence = isAnnual ? 'annual' : 'monthly';
+    posthog?.capture('checkout_started', { tier, cadence, price_id: priceId });
     const formData = new FormData();
     formData.set('priceId', priceId);
     const { url } = await createCheckoutSession(formData);

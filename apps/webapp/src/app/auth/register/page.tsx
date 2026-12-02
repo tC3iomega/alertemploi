@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { usePostHog } from 'posthog-js/react';
 import { createClient } from '@/lib/supabase/client';
 import { Logo } from '@/app/components/Logo';
 
@@ -37,6 +38,7 @@ function GoogleIcon() {
 
 export default function RegisterPage() {
   const router = useRouter();
+  const posthog = usePostHog();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,6 +97,7 @@ export default function RegisterPage() {
       return;
     }
 
+    posthog?.capture('signup', { method: 'email' });
     router.push('/links/new');
   }
 

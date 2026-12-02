@@ -11,6 +11,15 @@ function daysUntil(dateStr?: string): number | null {
   return Math.ceil(diff / (1000 * 60 * 60 * 24));
 }
 
+function relativeTime(dateStr: string): string {
+  const mins = Math.floor((Date.now() - new Date(dateStr).getTime()) / 60000);
+  if (mins < 1) return 'à l\'instant';
+  if (mins < 60) return `il y a ${mins} min`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `il y a ${hrs}h`;
+  return `il y a ${Math.floor(hrs / 24)}j`;
+}
+
 function PlusIcon() {
   return (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round">
@@ -68,6 +77,12 @@ export function DashboardClient({
   newJobsCount: number;
 }) {
   const activeLinks = links.filter((l) => l.is_active);
+  const lastScan = activeLinks.reduce<string | null>((acc, l) => {
+    if (!l.last_scraped_at) return acc;
+    if (!acc) return l.last_scraped_at;
+    return new Date(l.last_scraped_at) > new Date(acc) ? l.last_scraped_at : acc;
+  }, null);
+  const scanMinsAgo = lastScan ? Math.floor((Date.now() - new Date(lastScan).getTime()) / 60000) : null;
   const trialDays = profile ? daysUntil(profile.trial_ends_at) : null;
   const hasActiveSubscription = profile?.subscription_ends_at
     ? new Date(profile.subscription_ends_at) > new Date()
@@ -159,7 +174,7 @@ export function DashboardClient({
       )}
 
       {/* Stats row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, marginBottom: lastScan ? 8 : 24 }}>
         <Link href="/jobs/list/new" style={{
           background: 'var(--ae-surface)', borderRadius: 12, border: '0.5px solid var(--ae-border)',
           padding: 18, textDecoration: 'none', display: 'block',
@@ -188,6 +203,26 @@ export function DashboardClient({
           <div style={{ fontSize: 12, color: 'var(--ae-text-muted)' }}>Alerte{activeLinks.length !== 1 ? 's' : ''} active{activeLinks.length !== 1 ? 's' : ''}</div>
         </Link>
       </div>
+
+      {/* Derniers scan */}
+      {lastScan && (
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 8,
+          background: 'var(--ae-surface)', borderRadius: 10, border: '0.5px solid var(--ae-border)',
+          padding: '10px 14px', marginBottom: 24,
+        }}>
+          <span style={{
+            width: 8, height: 8, borderRadius: '50%', flexShrink: 0,
+            background: scanMinsAgo !== null && scanMinsAgo < 90 ? '#22C55E' : '#F59E0B',
+          }} />
+          <span style={{ fontSize: 12, color: 'var(--ae-text-muted)' }}>
+            Dernier scan {relativeTime(lastScan)}
+            {scanMinsAgo !== null && scanMinsAgo < 90
+              ? ' — vos alertes sont actives'
+              : ' — prochain scan dans quelques minutes'}
+          </span>
+        </div>
+      )}
 
       {/* No links yet — call to action */}
       {links.length === 0 && (
