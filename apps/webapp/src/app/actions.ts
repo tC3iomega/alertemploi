@@ -438,6 +438,46 @@ export async function updateCompanyBlacklist(companies: string[]) {
   }
 }
 
+export async function getExperienceFilter(): Promise<number | null> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return null;
+    const { data } = await (supabase.from('profiles') as any)
+      .select('max_experience_years')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    return data?.max_experience_years ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function updateExperienceFilter(years: number | null): Promise<{ error?: string }> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { error: 'Non authentifié' };
+
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+    const res = await fetch(`${supabaseUrl}/rest/v1/profiles?user_id=eq.${user.id}`, {
+      method: 'PATCH',
+      headers: {
+        'apikey': serviceRoleKey,
+        'Authorization': `Bearer ${serviceRoleKey}`,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=minimal',
+      },
+      body: JSON.stringify({ max_experience_years: years }),
+    });
+    if (!res.ok) return { error: `Erreur ${res.status}` };
+    return {};
+  } catch (error) {
+    return { error: getExceptionMessage(error, true) };
+  }
+}
+
 export async function getScanStats(): Promise<{ newCount: number; thisWeek: number; filtered: number }> {
   try {
     const supabase = await createClient();

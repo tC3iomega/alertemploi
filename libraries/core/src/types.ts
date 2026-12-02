@@ -64,6 +64,7 @@ export type Profile = {
   plan: SubscriptionTier; trial_ends_at: string; subscription_ends_at?: string;
   email_alerts_enabled: boolean; alert_frequency: string; created_at: string; updated_at: string;
   excluded_keywords?: string[];
+  max_experience_years?: number | null;
 };
 export type AdvancedMatchingConfig = {
   id: number; user_id: string; blacklisted_companies: string[];

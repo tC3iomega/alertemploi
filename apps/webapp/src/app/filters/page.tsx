@@ -1,9 +1,12 @@
 export const dynamic = 'force-dynamic';
 
-import { getKeywordFilters } from '../actions';
+import { getKeywordFilters, getExperienceFilter } from '../actions';
 import { FiltersClient } from './FiltersClient';
 
 export default async function FiltersPage() {
-  const keywords = await getKeywordFilters();
-  return <FiltersClient initialKeywords={keywords} />;
+  const [keywords, maxExperienceYears] = await Promise.all([
+    getKeywordFilters(),
+    getExperienceFilter(),
+  ]);
+  return <FiltersClient initialKeywords={keywords} initialMaxExperienceYears={maxExperienceYears} />;
 }

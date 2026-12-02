@@ -44,16 +44,27 @@ export async function applyAdvancedMatchingFilters({
   const advancedMatching: AdvancedMatchingConfig = advancedMatchingArr?.[0];
   if (!advancedMatching) {
     logger.info(`advanced matching config not found for user ${job.user_id}`);
-    return { newStatus: 'new' };
-  }
-
-  // exclude jobs from specific companies if it fully matches the entire company name
-  if (isExcludedCompany({ companyName: job.companyName, advancedMatching })) {
+  } else if (isExcludedCompany({ companyName: job.companyName, advancedMatching })) {
     logger.info(`job excluded due to company name: ${job.companyName}`);
     return {
       newStatus: 'excluded_by_advanced_matching',
       excludeReason: `${job.companyName} is blacklisted.`,
     };
+  }
+
+  // check experience filter (available to all users, stored in profiles)
+  if (job.description) {
+    const { maxExperienceYears } = await loadProfileFilters({ supabaseAdminClient, userId: job.user_id });
+    if (maxExperienceYears != null) {
+      const required = extractRequiredYears(job.description);
+      if (required !== null && required > maxExperienceYears) {
+        logger.info(`job excluded due to experience requirement: ${required} ans > ${maxExperienceYears} ans`);
+        return {
+          newStatus: 'excluded_by_advanced_matching',
+          excludeReason: `Expérience requise : ${required} ans (votre limite : ${maxExperienceYears} an${maxExperienceYears > 1 ? 's' : ''})`,
+        };
+      }
+    }
   }
 
   logger.info('job passed all advanced matching filters');
@@ -104,9 +115,29 @@ export async function loadCompanyBlacklist({
 }
 
 /**
- * Load a user's excluded keywords from their profile.
+ * Load a user's profile-based filters (keywords + max experience years).
  * Available to all users (not Pro-gated).
  */
+export async function loadProfileFilters({
+  supabaseAdminClient,
+  userId,
+}: {
+  supabaseAdminClient: SupabaseClient<DbSchema, 'public'>;
+  userId: string;
+}): Promise<{ keywords: string[]; maxExperienceYears: number | null }> {
+  const { data, error } = await supabaseAdminClient
+    .from('profiles')
+    .select('excluded_keywords, max_experience_years')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return {
+    keywords: (data as any)?.excluded_keywords ?? [],
+    maxExperienceYears: (data as any)?.max_experience_years ?? null,
+  };
+}
+
+/** @deprecated Use loadProfileFilters instead */
 export async function loadKeywordFilters({
   supabaseAdminClient,
   userId,
@@ -114,13 +145,35 @@ export async function loadKeywordFilters({
   supabaseAdminClient: SupabaseClient<DbSchema, 'public'>;
   userId: string;
 }): Promise<string[]> {
-  const { data, error } = await supabaseAdminClient
-    .from('profiles')
-    .select('excluded_keywords')
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (error) throw error;
-  return (data as any)?.excluded_keywords ?? [];
+  const { keywords } = await loadProfileFilters({ supabaseAdminClient, userId });
+  return keywords;
+}
+
+/**
+ * Extract the highest number of years of experience mentioned in a text.
+ * Returns null if no experience requirement is found.
+ */
+export function extractRequiredYears(text: string): number | null {
+  const patterns = [
+    /(\d+)\s*\+?\s*ans?\s+(?:d['']|de\s+)?expérience/i,
+    /expérience\s+(?:de\s+)?(\d+)\s*\+?\s*ans?/i,
+    /minimum\s+(\d+)\s*\+?\s*ans?/i,
+    /au\s+moins\s+(\d+)\s*\+?\s*ans?/i,
+    /(\d+)\s*\+\s*ans?\b/i,
+    /(\d+)\s*years?\s+(?:of\s+)?experience/i,
+    /experience\s+of\s+(\d+)\s*\+?\s*years?/i,
+    /minimum\s+(\d+)\s*\+?\s*years?/i,
+    /at\s+least\s+(\d+)\s*\+?\s*years?/i,
+  ];
+  let max = 0;
+  for (const re of patterns) {
+    const m = text.match(re);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (n > max) max = n;
+    }
+  }
+  return max > 0 ? max : null;
 }
 
 /**
@@ -129,14 +182,18 @@ export async function loadKeywordFilters({
 export function getInitialJobStatus<S extends JobStatus>({
   companyName,
   title,
+  description,
   blacklist,
   keywordFilters = [],
+  maxExperienceYears = null,
   defaultStatus,
 }: {
   companyName: string;
   title?: string;
+  description?: string;
   blacklist: Set<string>;
   keywordFilters?: string[];
+  maxExperienceYears?: number | null;
   defaultStatus: S;
 }): { status: S | 'excluded_by_advanced_matching'; exclude_reason?: string } {
   if (blacklist.has(normalizeCompanyName(companyName))) {
@@ -147,6 +204,15 @@ export function getInitialJobStatus<S extends JobStatus>({
     const matched = keywordFilters.find((kw) => lower.includes(kw.toLowerCase()));
     if (matched) {
       return { status: 'excluded_by_advanced_matching', exclude_reason: `Mot-clé filtré : "${matched}"` };
+    }
+  }
+  if (description && maxExperienceYears != null) {
+    const required = extractRequiredYears(description);
+    if (required !== null && required > maxExperienceYears) {
+      return {
+        status: 'excluded_by_advanced_matching',
+        exclude_reason: `Expérience requise : ${required} ans (votre limite : ${maxExperienceYears} an${maxExperienceYears > 1 ? 's' : ''})`,
+      };
     }
   }
   return { status: defaultStatus };

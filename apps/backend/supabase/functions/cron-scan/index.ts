@@ -2,7 +2,7 @@ import { Link, SiteProvider } from '@alertemploi/core';
 import { getExceptionMessage } from '@alertemploi/core';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.48.1';
 
-import { getInitialJobStatus, loadCompanyBlacklist, loadKeywordFilters } from '../_shared/advancedMatching.ts';
+import { getInitialJobStatus, loadCompanyBlacklist, loadProfileFilters } from '../_shared/advancedMatching.ts';
 import { CORS_HEADERS } from '../_shared/cors.ts';
 import { MailersendMailer } from '../_shared/emails/mailer.ts';
 import { NewJobForAlert, sendNewJobsAlertEmail } from '../_shared/emails/newJobAlert.ts';
@@ -38,7 +38,7 @@ async function runScan(env: ReturnType<typeof parseEnv>, logger: ReturnType<type
     // Caches the trial/subscription check per user for this run, since several links can
     // belong to the same account and checkUserSubscription hits the database each time.
     const subscriptionExpiredByUser = new Map<string, boolean>();
-    const keywordsByUser = new Map<string, string[]>();
+    const profileFiltersByUser = new Map<string, { keywords: string[]; maxExperienceYears: number | null }>();
     // Jobs found during this run, per user, so each user gets a single alert email at the
     // end instead of one per link.
     const newJobsByUser = new Map<string, NewJobForAlert[]>();
@@ -118,10 +118,10 @@ if (parseFailed) {
         // Insérer les jobs
         jobs.forEach((job) => { job.link_id = link.id; });
 
-        let keywords = keywordsByUser.get(link.user_id);
-        if (keywords === undefined) {
-          keywords = await loadKeywordFilters({ supabaseAdminClient: supabaseAdmin, userId: link.user_id });
-          keywordsByUser.set(link.user_id, keywords);
+        let profileFilters = profileFiltersByUser.get(link.user_id);
+        if (profileFilters === undefined) {
+          profileFilters = await loadProfileFilters({ supabaseAdminClient: supabaseAdmin, userId: link.user_id });
+          profileFiltersByUser.set(link.user_id, profileFilters);
         }
         const blacklist = await loadCompanyBlacklist({ supabaseAdminClient: supabaseAdmin, userId: link.user_id });
 
@@ -132,7 +132,7 @@ if (parseFailed) {
               ...job,
               // service_role has no auth.uid(), so the column default can't fill this in
               user_id: link.user_id,
-              ...getInitialJobStatus({ companyName: job.companyName, title: job.title, blacklist, keywordFilters: keywords, defaultStatus: 'new' as const }),
+              ...getInitialJobStatus({ companyName: job.companyName, title: job.title, description: job.description, blacklist, keywordFilters: profileFilters!.keywords, maxExperienceYears: profileFilters!.maxExperienceYears, defaultStatus: 'new' as const }),
               tags: job.tags || [],
             })),
             { onConflict: 'user_id, externalId', ignoreDuplicates: true },

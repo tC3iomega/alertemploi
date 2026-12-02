@@ -1,7 +1,7 @@
 import { JobSite, Link, SiteProvider, WebPageRuntimeData } from '@alertemploi/core';
 import { getExceptionMessage } from '@alertemploi/core';
 
-import { getInitialJobStatus, loadCompanyBlacklist, loadKeywordFilters } from '../_shared/advancedMatching.ts';
+import { getInitialJobStatus, loadCompanyBlacklist, loadProfileFilters } from '../_shared/advancedMatching.ts';
 import { CORS_HEADERS } from '../_shared/cors.ts';
 import { EdgeFunctionAuthorizedContext, getEdgeFunctionContext } from '../_shared/edgeFunctions.ts';
 import { fetchLinkContent } from '../_shared/fetchLinkContent.ts';
@@ -86,9 +86,9 @@ Deno.serve(async (req) => {
         }),
       ).then((r) => r.flat());
 
-      const [blacklist, keywordFilters] = await Promise.all([
+      const [blacklist, { keywords: keywordFilters, maxExperienceYears }] = await Promise.all([
         loadCompanyBlacklist({ supabaseAdminClient: context.supabaseAdminClient, userId }),
-        loadKeywordFilters({ supabaseAdminClient: context.supabaseAdminClient, userId }),
+        loadProfileFilters({ supabaseAdminClient: context.supabaseAdminClient, userId }),
       ]);
 
       const { data: upsertedJobs, error: insertError } = await supabaseClient
@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
         .upsert(
           parsedJobs.map((job) => ({
             ...job,
-            ...getInitialJobStatus({ companyName: job.companyName, title: job.title, blacklist, keywordFilters, defaultStatus: 'processing' as const }),
+            ...getInitialJobStatus({ companyName: job.companyName, title: job.title, description: job.description, blacklist, keywordFilters, maxExperienceYears, defaultStatus: 'processing' as const }),
             // ensure tags is not null
             tags: job.tags ?? [],
           })),
