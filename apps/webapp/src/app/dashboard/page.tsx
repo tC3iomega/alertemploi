@@ -1,13 +1,14 @@
 import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
-import { listLinks, listJobs, getProfile } from '../actions';
+import { listLinks, listJobs, getProfile, getScanStats } from '../actions';
 import { DashboardClient } from './DashboardClient';
 
 export default async function DashboardPage() {
-  const [links, profile] = await Promise.all([
+  const [links, profile, scanStats] = await Promise.all([
     listLinks(),
     getProfile(),
+    getScanStats(),
   ]);
 
   const formData = new FormData();
@@ -20,7 +21,7 @@ export default async function DashboardPage() {
       links={links}
       profile={profile}
       recentJobs={newJobsResult.jobs}
-      newJobsCount={newJobsResult.jobs.length}
+      scanStats={scanStats}
     />
   );
 }

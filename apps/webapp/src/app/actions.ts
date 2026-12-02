@@ -437,3 +437,36 @@ export async function updateCompanyBlacklist(companies: string[]) {
     return { error: getExceptionMessage(error, true) };
   }
 }
+
+export async function getScanStats(): Promise<{ newCount: number; thisWeek: number; filtered: number }> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { newCount: 0, thisWeek: 0, filtered: 0 };
+
+    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+
+    const [newResult, weekResult, filteredResult] = await Promise.all([
+      (supabase.from('jobs') as any)
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('status', 'new'),
+      (supabase.from('jobs') as any)
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .gte('created_at', weekAgo),
+      (supabase.from('jobs') as any)
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('status', 'excluded_by_advanced_matching'),
+    ]);
+
+    return {
+      newCount: newResult.count ?? 0,
+      thisWeek: weekResult.count ?? 0,
+      filtered: filteredResult.count ?? 0,
+    };
+  } catch {
+    return { newCount: 0, thisWeek: 0, filtered: 0 };
+  }
+}

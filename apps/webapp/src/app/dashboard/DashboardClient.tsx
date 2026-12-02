@@ -69,12 +69,12 @@ export function DashboardClient({
   links,
   profile,
   recentJobs,
-  newJobsCount,
+  scanStats,
 }: {
   links: LinkType[];
   profile: Profile | null;
   recentJobs: Job[];
-  newJobsCount: number;
+  scanStats: { newCount: number; thisWeek: number; filtered: number };
 }) {
   const activeLinks = links.filter((l) => l.is_active);
   const lastScan = activeLinks.reduce<string | null>((acc, l) => {
@@ -174,7 +174,7 @@ export function DashboardClient({
       )}
 
       {/* Stats row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, marginBottom: lastScan ? 8 : 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, marginBottom: 12 }}>
         <Link href="/jobs/list/new" style={{
           background: 'var(--ae-surface)', borderRadius: 12, border: '0.5px solid var(--ae-border)',
           padding: 18, textDecoration: 'none', display: 'block',
@@ -185,7 +185,7 @@ export function DashboardClient({
           }}>
             <BellIcon />
           </div>
-          <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--ae-text)' }}>{newJobsCount}</div>
+          <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--ae-text)' }}>{scanStats.newCount}</div>
           <div style={{ fontSize: 12, color: 'var(--ae-text-muted)' }}>Nouvelles offres</div>
         </Link>
 
@@ -201,6 +201,27 @@ export function DashboardClient({
           </div>
           <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--ae-text)' }}>{activeLinks.length}</div>
           <div style={{ fontSize: 12, color: 'var(--ae-text-muted)' }}>Alerte{activeLinks.length !== 1 ? 's' : ''} active{activeLinks.length !== 1 ? 's' : ''}</div>
+        </Link>
+      </div>
+
+      {/* Stats hebdo */}
+      <div style={{
+        display: 'flex', gap: 0,
+        background: 'var(--ae-surface)', borderRadius: 10, border: '0.5px solid var(--ae-border)',
+        marginBottom: lastScan ? 8 : 24, overflow: 'hidden',
+      }}>
+        <Link href="/jobs/list/new" style={{
+          flex: 1, padding: '10px 14px', textDecoration: 'none',
+          borderRight: '0.5px solid var(--ae-border)',
+        }}>
+          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--ae-text)' }}>{scanStats.thisWeek}</div>
+          <div style={{ fontSize: 11, color: 'var(--ae-text-muted)' }}>offres cette semaine</div>
+        </Link>
+        <Link href="/jobs/list/excluded_by_advanced_matching" style={{
+          flex: 1, padding: '10px 14px', textDecoration: 'none',
+        }}>
+          <div style={{ fontSize: 16, fontWeight: 700, color: scanStats.filtered > 0 ? 'var(--ae-text-muted)' : 'var(--ae-text-subtle)' }}>{scanStats.filtered}</div>
+          <div style={{ fontSize: 11, color: 'var(--ae-text-muted)' }}>filtrées par vos règles</div>
         </Link>
       </div>
 
