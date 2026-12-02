@@ -62,6 +62,17 @@ const FEATURES = [
     ),
   },
   {
+    title: 'Filtres de mots-clés',
+    desc: 'Excluez automatiquement les stages, alternances, postes seniors ou tout autre terme indésirable du titre des offres.',
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <line x1="3" y1="5" x2="17" y2="5" stroke="var(--ae-primary)" strokeWidth="1.5" strokeLinecap="round" />
+        <line x1="6" y1="10" x2="14" y2="10" stroke="var(--ae-primary)" strokeWidth="1.5" strokeLinecap="round" />
+        <line x1="9" y1="15" x2="11" y2="15" stroke="var(--ae-primary)" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
     title: 'Tableau de bord complet',
     desc: 'Consultez, annotez et gérez toutes vos offres depuis un espace centralisé, à tout moment.',
     icon: (
@@ -93,8 +104,12 @@ const FAQS = [
     a: "Oui, sans engagement. Vous pouvez annuler votre abonnement depuis votre espace personnel à tout moment.",
   },
   {
+    q: "Puis-je filtrer les offres indésirables ?",
+    a: "Oui. Configurez des mots-clés à exclure (stage, alternance, senior, freelance…) : toute offre dont le titre contient l'un de ces termes est automatiquement écartée lors du scan. Disponible sur tous les plans.",
+  },
+  {
     q: "Quelle est la différence entre Basic et Pro ?",
-    a: "Les deux plans incluent les alertes illimitées, tous les job boards et le scan toutes les 30 minutes. Le plan Pro ajoute une blacklist d'entreprises (leurs offres disparaissent de vos résultats), un support prioritaire par email, et un accès en avant-première aux nouvelles sources.",
+    a: "Les deux plans incluent les alertes illimitées, tous les job boards, le scan toutes les 30 minutes et les filtres de mots-clés. Le plan Pro ajoute une blacklist d'entreprises (leurs offres disparaissent de vos résultats), un support prioritaire par email, et un accès en avant-première aux nouvelles sources.",
   },
 ];
 

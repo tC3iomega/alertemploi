@@ -13,6 +13,7 @@ const BASIC_FEATURES = [
   { label: 'Tous les job boards (9 sources)', included: true },
   { label: 'Scan toutes les 30 minutes', included: true },
   { label: 'Alertes email instantanées', included: true },
+  { label: 'Filtres de mots-clés sur le titre', included: true },
   { label: 'Essai 7 jours gratuit', included: true },
 ];
 
