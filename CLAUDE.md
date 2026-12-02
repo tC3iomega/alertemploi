@@ -46,7 +46,6 @@ Nx + pnpm workspaces (`apps/*`, `libraries/*`). Only `apps/webapp`, `apps/backen
 - `post-scan-hook` — runs after a scan completes
 - `health-check` — daily 05:00 UTC, vérifie que les scans et emails tournent ; alerte si aucune offre en 4h avec des alertes actives
 - `watchdog` — toutes les heures (:10), alerte immédiate si aucune offre depuis 90 min (anti-spam : cooldown 2h)
-- `send-reengagement` — one-shot (déc 2026, à supprimer) : emails d'excuse aux 4 utilisateurs lésés par la panne nov-déc
 - `send-trial-reengagement` — daily 11:00 UTC, re-engagement des essais expirés non convertis (J+1 et J+7 après expiry) ; anti-spam 10 j
 - `send-engagement` — daily 12:00 UTC, deux cas : activation J+2 (essai sans lien, anti-spam 10 j) + rétention abonné sans lien (anti-spam 30 j)
 - `send-midtrial-nudge` — daily 10:00 UTC, J+3 après inscription (68-76h) : montre le nb d'offres trouvées + jours restants + CTA /upgrade ; condition : ≥ 1 lien + ≥ 1 offre ; anti-spam 5 j
@@ -237,7 +236,6 @@ Testé end-to-end avec compte `+test2` (supprimé après test) :
 - **Local checks**: `pnpm typecheck` confirmé sans erreur sur webapp + core (2026-11-15) via `npx tsc --noEmit`.
   Husky/lint-staged ne tourne pas sur le serveur (pnpm non dans PATH système) — Vercel build reste le garde-fou.
 - `scan_queue` table: unused, locked down (RLS, no policies), deliberately left in place.
-- **send-reengagement** : à supprimer une fois confirmé que les 4 utilisateurs ont bien reçu l'email (envoyé 2026-12-01). Livraison confirmée via health-check (8 emails, 0 sans destinataire).
 - **Email engagement/re-engagement** : séquence complète déployée le 2026-12-01 — `send-trial-reengagement` (J+1/J+7), `send-engagement` (activation J+2 + rétention abonnés), `send-weekly-summary` (lundi 08h UTC).
 
 ### Bundle optimizations (2026-11-17)
