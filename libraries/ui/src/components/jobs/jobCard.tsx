@@ -17,6 +17,33 @@ export type JobCardProps = {
   onArchive: (job: Job) => void
   onDelete: (job: Job) => void
 }
+const COMPLETENESS_CRITERIA = [
+  { key: 'location', label: 'Localisation', get: (j: Job) => !!j.location },
+  { key: 'jobType', label: 'Type de contrat', get: (j: Job) => !!j.jobType },
+  { key: 'salary', label: 'Salaire', get: (j: Job) => !!j.salary },
+  { key: 'description', label: 'Description', get: (j: Job) => !!(j.description && j.description.length > 50) },
+] as const;
+
+function CompletenessScore({ job }: { job: Job }) {
+  const filled = COMPLETENESS_CRITERIA.filter((c) => c.get(job)).length;
+  if (filled === COMPLETENESS_CRITERIA.length) return null;
+  const tooltipLines = COMPLETENESS_CRITERIA.map((c) => `${c.get(job) ? '✓' : '✗'} ${c.label}`).join('\n');
+  return (
+    <div
+      className="flex items-center gap-0.5"
+      title={tooltipLines}
+      aria-label={`Fiche ${filled}/${COMPLETENESS_CRITERIA.length} champs renseignés`}
+    >
+      {COMPLETENESS_CRITERIA.map((c) => (
+        <div
+          key={c.key}
+          className={`h-1.5 w-1.5 rounded-full ${c.get(job) ? 'bg-green-500/70' : 'bg-foreground/15'}`}
+        />
+      ))}
+    </div>
+  );
+}
+
 export function JobCard({
   job,
   siteMap,
@@ -149,6 +176,9 @@ export function JobCard({
           </Avatar>
           {siteMap[job.siteId]?.name}
         </p>
+
+        {/* Score de complétude */}
+        <CompletenessScore job={job} />
 
         {/* Timestamp */}
         <p className="ml-auto w-fit shrink-0 text-xs text-foreground/80" suppressHydrationWarning>

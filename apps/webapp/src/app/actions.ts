@@ -478,6 +478,60 @@ export async function updateExperienceFilter(years: number | null): Promise<{ er
   }
 }
 
+export async function getJobNote(jobId: number): Promise<string> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return '';
+    const { data } = await (supabase as any)
+      .from('notes')
+      .select('text')
+      .eq('job_id', jobId)
+      .eq('user_id', user.id)
+      .maybeSingle();
+    return (data as any)?.text ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export async function upsertJobNote(jobId: number, text: string): Promise<{ error?: string }> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { error: 'Non authentifié' };
+
+    const trimmed = text.trim();
+    if (!trimmed) {
+      await (supabase as any).from('notes').delete().eq('job_id', jobId).eq('user_id', user.id);
+      return {};
+    }
+
+    const { data: existing } = await (supabase as any)
+      .from('notes')
+      .select('id')
+      .eq('job_id', jobId)
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (existing) {
+      const { error } = await (supabase as any)
+        .from('notes')
+        .update({ text: trimmed })
+        .eq('id', (existing as any).id);
+      if (error) throw new Error(error.message);
+    } else {
+      const { error } = await (supabase as any)
+        .from('notes')
+        .insert({ job_id: jobId, user_id: user.id, text: trimmed });
+      if (error) throw new Error(error.message);
+    }
+    return {};
+  } catch (error) {
+    return { error: getExceptionMessage(error, true) };
+  }
+}
+
 export async function getScanStats(): Promise<{ newCount: number; thisWeek: number; filtered: number }> {
   try {
     const supabase = await createClient();
