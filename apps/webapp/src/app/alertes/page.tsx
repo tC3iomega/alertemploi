@@ -8,7 +8,7 @@ import { PageShell, Section } from './shell';
 export const metadata: Metadata = {
   title: 'Alertes emploi par site 2026 : France Travail, Indeed, LinkedIn…',
   description:
-    "Créez une alerte sur France Travail, Indeed, LinkedIn, l'APEC, HelloWork, Cadremploi ou Welcome to the Jungle, et recevez les nouvelles offres par email.",
+    "Créez une alerte sur France Travail, Indeed, LinkedIn, l'APEC, HelloWork, Cadremploi, Welcome to the Jungle, Meteojob ou Google Jobs, et recevez les nouvelles offres par email.",
   keywords: [
     'alerte emploi France Travail',
     'alerte emploi LinkedIn',
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/alertes' },
   openGraph: {
     title: 'Alertes emploi par site 2026 — Alertemploi',
-    description: 'Une alerte par recherche, sur les 7 principaux job boards français. Un seul email.',
+    description: 'Une alerte par recherche, sur les 9 principaux job boards français. Un seul email.',
     url: '/alertes',
   },
 };

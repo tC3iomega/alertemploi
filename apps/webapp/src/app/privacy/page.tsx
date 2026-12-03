@@ -21,7 +21,7 @@ export default function ConfidentialitePage() {
         <h1 style={{ fontSize: 28, fontWeight: 700, marginTop: 24, marginBottom: 8, letterSpacing: -0.5 }}>
           Politique de confidentialité
         </h1>
-        <p style={{ fontSize: 13, color: 'var(--ae-text-muted)', marginBottom: 40 }}>Dernière mise à jour : novembre 2026</p>
+        <p style={{ fontSize: 13, color: 'var(--ae-text-muted)', marginBottom: 40 }}>Dernière mise à jour : décembre 2026</p>
 
         <section style={{ marginBottom: 36 }}>
           <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 12 }}>1. Responsable du traitement</h2>
@@ -40,6 +40,8 @@ export default function ConfidentialitePage() {
             <li><strong>Adresse email</strong> — pour créer votre compte et vous envoyer des alertes</li>
             <li><strong>URLs de recherche</strong> — pour configurer vos alertes emploi</li>
             <li><strong>Données de paiement</strong> — traitées par Stripe, nous ne stockons pas vos coordonnées bancaires</li>
+            <li><strong>Texte du CV</strong> — si vous le renseignez, utilisé uniquement pour calculer un score de compatibilité avec les offres d'emploi (fonctionnalité optionnelle)</li>
+            <li><strong>Notes personnelles</strong> — annotations que vous ajoutez sur les offres, stockées dans votre compte</li>
             <li><strong>Données de navigation</strong> — logs techniques pour le bon fonctionnement du service</li>
           </ul>
         </section>
@@ -82,6 +84,8 @@ export default function ConfidentialitePage() {
             <li><strong>Stripe</strong> — paiements en ligne</li>
             <li><strong>MailerSend</strong> — envoi d'emails</li>
             <li><strong>Cloudflare Turnstile</strong> — protection anti-spam des formulaires d'inscription et de connexion (<a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ae-primary)' }}>politique de confidentialité Cloudflare</a>)</li>
+            <li><strong>Anthropic</strong> — API d'intelligence artificielle utilisée pour le matching CV/offre (votre CV et la description de l'offre sont transmis uniquement lors de l'analyse, sans être conservés par Anthropic au-delà du traitement immédiat)</li>
+            <li><strong>PostHog</strong> — mesure d'audience et analytics produit, données anonymisées</li>
           </ul>
         </section>
 
@@ -105,7 +109,7 @@ export default function ConfidentialitePage() {
         <section style={{ marginBottom: 36 }}>
           <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 12 }}>8. Cookies</h2>
           <p style={{ fontSize: 14, lineHeight: 1.8, color: 'var(--ae-text-body)' }}>
-            Nous utilisons uniquement des cookies techniques nécessaires au fonctionnement du service (session, authentification). Aucun cookie publicitaire n'est utilisé. Pour la mesure d'audience, nous utilisons Matomo configuré sans cookie : les statistiques de visite sont anonymisées, restent strictement internes et ne sont jamais transmises à des fins publicitaires.
+            Nous utilisons uniquement des cookies techniques nécessaires au fonctionnement du service (session, authentification). Aucun cookie publicitaire n'est utilisé. Pour la mesure d'audience, nous utilisons PostHog : les données sont anonymisées et utilisées uniquement pour améliorer le service, jamais transmises à des fins publicitaires.
           </p>
         </section>
 

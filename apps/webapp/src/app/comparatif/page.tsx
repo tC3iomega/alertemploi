@@ -119,7 +119,7 @@ export default function ComparatifPage() {
             <tr>
               <td style={cell}>Sources surveillées</td>
               <td style={cell}>Une par site</td>
-              <td style={cell}>7 sites dans un seul flux</td>
+              <td style={cell}>9 sites dans un seul flux</td>
             </tr>
             <tr>
               <td style={cell}>Fréquence de vérification</td>
