@@ -39,7 +39,24 @@ export async function fetchLinkContent({
     const siteProvider = site.provider ?? 'indeed';
     const urlParams = new URL(link.url);
     const searchTerm = urlParams.searchParams.get('q') || urlParams.searchParams.get('keywords') || 'emploi';
-    const location = urlParams.searchParams.get('l') || urlParams.searchParams.get('location') || 'France';
+    // LinkedIn uses numeric geoId codes instead of a text location param
+    const LINKEDIN_GEO_IDS: Record<string, string> = {
+      '105015875': 'France',
+      '90009659': 'Île-de-France',
+      '104246759': 'Paris',
+      '107299491': 'Lyon',
+      '106163908': 'Marseille',
+      '107938515': 'Bordeaux',
+      '106533889': 'Lille',
+      '107785929': 'Nantes',
+      '107654260': 'Toulouse',
+      '107654578': 'Strasbourg',
+    };
+    const geoId = urlParams.searchParams.get('geoId');
+    const location = urlParams.searchParams.get('l')
+      || urlParams.searchParams.get('location')
+      || (geoId ? LINKEDIN_GEO_IDS[geoId] : undefined)
+      || 'France';
     const response = await fetch(`${env.jobspyWorkerUrl}/scrape`, {
       method: 'POST',
       headers: {

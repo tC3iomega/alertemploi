@@ -39,9 +39,11 @@ Deno.serve(async (req) => {
     // Target: trial ended exactly 3 days ago (J+3 after trial end)
     const target3DaysAgoStr = new Date(now.getTime() - 3 * DAY_MS).toISOString().slice(0, 10);
 
+    // review_request_sent_at IS NULL = not yet sent (anti-spam : never send twice)
     const { data: profiles, error } = await supabaseAdmin
       .from('profiles')
-      .select('user_id, trial_ends_at');
+      .select('user_id, trial_ends_at')
+      .is('review_request_sent_at', null);
 
     if (error) throw new Error(error.message);
 
@@ -71,6 +73,12 @@ Deno.serve(async (req) => {
             html: renderMailerSendTemplate(REVIEW_REQUEST_HTML, { review_url: reviewUrl, unsubscribe_url: unsubscribeUrl }),
           },
         });
+
+        await supabaseAdmin
+          .from('profiles')
+          .update({ review_request_sent_at: new Date().toISOString() })
+          .eq('user_id', profile.user_id);
+
         sentCount++;
       } catch (sendError) {
         logger.error(`Failed to send review request for user ${profile.user_id}: ${getExceptionMessage(sendError)}`);

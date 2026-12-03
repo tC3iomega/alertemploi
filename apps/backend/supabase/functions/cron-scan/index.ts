@@ -112,6 +112,11 @@ if (parseFailed) {
 
         if (jobs.length === 0) {
           logger.info(`cron-scan: no new jobs for link ${link.id}`);
+          // Reset failure count even when 0 new jobs — parse succeeded (all deduplicated)
+          await supabaseAdmin
+            .from('links')
+            .update({ last_scraped_at: new Date().toISOString(), scrape_failure_count: 0 })
+            .eq('id', link.id);
           continue;
         }
 
