@@ -74,13 +74,55 @@ const FEATURES = [
   },
   {
     title: 'Tableau de bord complet',
-    desc: 'Consultez, annotez et gérez toutes vos offres depuis un espace centralisé, à tout moment.',
+    desc: 'Consultez et gérez toutes vos offres depuis un espace centralisé. Marquez-les comme postulé, favori ou rejeté.',
     icon: (
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
         <rect x="3" y="2" width="14" height="16" rx="2" stroke="var(--ae-primary)" strokeWidth="1.5" />
         <line x1="6" y1="7" x2="14" y2="7" stroke="var(--ae-primary)" strokeWidth="1.5" />
         <line x1="6" y1="10" x2="14" y2="10" stroke="var(--ae-primary)" strokeWidth="1.5" />
         <line x1="6" y1="13" x2="10" y2="13" stroke="var(--ae-primary)" strokeWidth="1.5" />
+      </svg>
+    ),
+  },
+  {
+    title: 'Score de complétude',
+    desc: 'Quatre indicateurs colorés vous montrent en un coup d\'œil si l\'offre contient la localisation, le type de contrat, le salaire et une description détaillée.',
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <circle cx="5" cy="10" r="2.5" fill="#22c55e" />
+        <circle cx="10" cy="10" r="2.5" fill="#22c55e" />
+        <circle cx="15" cy="10" r="2.5" fill="var(--ae-primary)" opacity="0.25" />
+        <circle cx="5" cy="10" r="2.5" stroke="var(--ae-primary)" strokeWidth="1" opacity="0.4" />
+        <circle cx="10" cy="10" r="2.5" stroke="var(--ae-primary)" strokeWidth="1" opacity="0.4" />
+        <circle cx="15" cy="10" r="2.5" stroke="var(--ae-primary)" strokeWidth="1" opacity="0.4" />
+      </svg>
+    ),
+  },
+  {
+    title: 'Notes personnelles',
+    desc: 'Ajoutez vos observations, contacts ou prochaines étapes directement sur chaque offre. Vos notes sont privées et accessibles à tout moment.',
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <rect x="3" y="3" width="11" height="14" rx="2" stroke="var(--ae-primary)" strokeWidth="1.5" />
+        <line x1="6" y1="7" x2="11" y2="7" stroke="var(--ae-primary)" strokeWidth="1.5" />
+        <line x1="6" y1="10" x2="11" y2="10" stroke="var(--ae-primary)" strokeWidth="1.5" />
+        <line x1="6" y1="13" x2="9" y2="13" stroke="var(--ae-primary)" strokeWidth="1.5" />
+        <circle cx="15.5" cy="14.5" r="3" fill="var(--ae-accent)" />
+        <line x1="15.5" y1="13" x2="15.5" y2="16" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
+        <line x1="14" y1="14.5" x2="17" y2="14.5" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    title: 'Matching CV / offre par IA',
+    desc: 'Collez votre CV une fois, obtenez un score de compatibilité 0–100 sur chaque offre avec l\'explication des points forts et des lacunes. Disponible sur tous les plans payants.',
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <circle cx="10" cy="10" r="8" stroke="var(--ae-primary)" strokeWidth="1.5" />
+        <path d="M7 10.5 L9 12.5 L13 8" stroke="var(--ae-primary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="17" cy="4" r="3" fill="var(--ae-accent)" />
+        <line x1="17" y1="2.5" x2="17" y2="5.5" stroke="white" strokeWidth="1.2" strokeLinecap="round" />
+        <line x1="15.5" y1="4" x2="18.5" y2="4" stroke="white" strokeWidth="1.2" strokeLinecap="round" />
       </svg>
     ),
   },
@@ -109,7 +151,7 @@ const FAQS = [
   },
   {
     q: "Quelle est la différence entre Basic et Pro ?",
-    a: "Les deux plans incluent les alertes illimitées, tous les job boards, le scan toutes les 30 minutes et les filtres de mots-clés. Le plan Pro ajoute une blacklist d'entreprises (leurs offres disparaissent de vos résultats), un support prioritaire par email, et un accès en avant-première aux nouvelles sources.",
+    a: "Les deux plans incluent les alertes illimitées, tous les job boards, le scan toutes les 30 minutes, les filtres de mots-clés, les notes personnelles et le matching CV/offre par IA. Le plan Pro ajoute une blacklist d'entreprises (leurs offres disparaissent de vos résultats), un support prioritaire par email, et un accès en avant-première aux nouvelles sources.",
   },
 ];
 
