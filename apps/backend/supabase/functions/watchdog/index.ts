@@ -17,8 +17,8 @@ const MAILERSEND_KEY = Deno.env.get('MAILERSEND_API_KEY') ?? '';
 const WEBHOOK_SECRET = Deno.env.get('F2A_WEBHOOK_SECRET') ?? '';
 const REPORT_TO = 'brugeillequentin@gmail.com';
 
-const ALERT_THRESHOLD_MS = 90 * 60 * 1000;   // 90 min sans job → alerte
-const ALERT_COOLDOWN_MS  = 2 * 60 * 60 * 1000; // 2h entre deux alertes
+const ALERT_THRESHOLD_MS = 4 * 60 * 60 * 1000;  // 4h sans job → alerte
+const ALERT_COOLDOWN_MS  = 3 * 60 * 60 * 1000;  // 3h entre deux alertes
 
 async function dbGet(path: string): Promise<unknown[]> {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
@@ -117,11 +117,24 @@ Deno.serve(async (req) => {
     const hoursSinceLast = lastJobAt ? Math.round((now.getTime() - lastJobAt.getTime()) / 3600000) : null;
     const lastJobStr = lastJobAt ? `dernière offre il y a ${hoursSinceLast}h (${lastJobAt.toISOString()})` : 'aucune offre connue en base';
 
+    // Liens avec erreurs persistantes (scrape_failure_count > 10)
+    const failingLinks = (await dbGet(
+      `links?select=url,scrape_failure_count&scrape_failure_count=gt.10&user_id=in.(${activeIds.join(',')})`,
+    )) as { url: string; scrape_failure_count: number }[];
+    const failingCount = failingLinks.length;
+    const failingStr = failingCount > 0
+      ? `${failingCount} lien(s) en erreur persistante (scrape_failure_count > 10)`
+      : 'aucun lien en erreur persistante';
+    const diagStr = failingCount >= Math.ceil(activeLinks.length / 2)
+      ? '⚠️  PROBABLE PANNE : majorité des liens en erreur'
+      : 'ℹ️  Creux naturel probable (peu de liens en erreur — peut-être juste pas de nouvelles offres)';
+
     await dbPost('health_checks', {
       verdict: 'alert',
       details: {
         source: 'watchdog',
         active_links: activeLinks.length,
+        failing_links: failingCount,
         last_job: lastJobAt?.toISOString() ?? null,
         hours_since_last: hoursSinceLast,
         checked_at: now.toISOString(),
@@ -129,22 +142,25 @@ Deno.serve(async (req) => {
     });
 
     if (recentAlerts.length > 0) {
-      // Déjà alerté < 2h, ne pas spam
+      // Déjà alerté < 3h, ne pas spam
       return new Response(JSON.stringify({ status: 'alert_suppressed', last_job: lastJobStr }), {
         headers: { 'Content-Type': 'application/json' },
       });
     }
 
     // 4. Envoyer l'alerte email
-    const subject = '[alertemploi] 🚨 Scan en panne — aucune offre depuis 90 min';
+    const subject = '[alertemploi] 🚨 Scan — aucune offre depuis 4h';
     const text = [
       `ALERTE WATCHDOG — ${now.toUTCString()}`,
       '',
-      `Aucune offre insérée depuis plus de 90 minutes.`,
+      `Aucune offre insérée depuis plus de 4 heures.`,
       `${activeLinks.length} alerte(s) active(s) concernée(s).`,
       `${lastJobStr}`,
+      `${failingStr}`,
       '',
-      'Vérifier :',
+      diagStr,
+      '',
+      'Vérifier si nécessaire :',
       '  • Les logs de cron-scan dans Supabase (fonction cron-scan)',
       '  • pg_cron job "auto-scan-jobs" (cron.job_run_details)',
       '  • net._http_response pour les timeouts pg_net',
