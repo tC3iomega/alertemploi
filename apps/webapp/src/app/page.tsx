@@ -499,7 +499,7 @@ export default function LandingPage() {
             <div style={{ fontSize: 12, color: 'var(--ae-text-muted)', marginBottom: 18, lineHeight: 1.5 }}>
               Essai gratuit 7 jours — sans CB.{isAnnual ? ' · 41,90€/an (économisez 18€).' : ''}
             </div>
-            {['Alertes illimitées', 'Tous les job boards', 'Scan toutes les 30 min', 'Alertes email'].map((f) => (
+            {['Alertes illimitées', 'Tous les job boards', 'Scan toutes les 30 min', 'Filtres de mots-clés', 'Notes personnelles par offre', 'Matching CV / offre par IA'].map((f) => (
               <div key={f} style={{ fontSize: 12.5, color: 'var(--ae-text-muted)', padding: '6px 0', borderBottom: '0.5px solid var(--ae-surface-3)', display: 'flex', gap: 8 }}>
                 <span style={{ color: 'var(--ae-primary)', fontWeight: 700 }}>✓</span> {f}
               </div>
@@ -521,7 +521,7 @@ export default function LandingPage() {
             <div style={{ fontSize: 12, color: 'var(--ae-text-muted)', marginBottom: 18, lineHeight: 1.5 }}>
               Essai gratuit 7 jours — sans CB.{isAnnual ? ' · 125,90€/an.' : ''}
             </div>
-            {['Tout Basic, plus :', 'Blacklist d\u2019entreprises', 'Support prioritaire'].map((f) => (
+            {['Tout Basic, plus :', 'Blacklist d\u2019entreprises', 'Support prioritaire', 'Nouvelles sources en avant-premi\u00e8re'].map((f) => (
               <div key={f} style={{ fontSize: 12.5, color: 'var(--ae-text-muted)', padding: '6px 0', borderBottom: '0.5px solid var(--ae-surface-3)', display: 'flex', gap: 8 }}>
                 <span style={{ color: 'var(--ae-primary)', fontWeight: 700 }}>✓</span> {f}
               </div>
