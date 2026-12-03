@@ -45,15 +45,17 @@ Nx + pnpm workspaces (`apps/*`, `libraries/*`). Only `apps/webapp`, `apps/backen
 - `send-welcome-email` / `send-trial-reminder` — MailerSend-triggered emails
 - `post-scan-hook` — runs after a scan completes
 - `health-check` — daily 05:00 UTC, vérifie que les scans et emails tournent ; alerte si aucune offre en 4h avec des alertes actives
-- `watchdog` — toutes les heures (:10), alerte immédiate si aucune offre depuis 90 min (anti-spam : cooldown 2h)
+- `watchdog` — toutes les heures (:10), alerte si aucune offre depuis 4h (anti-spam : cooldown 3h) ; diagnostic "creux naturel vs vraie panne" via scrape_failure_count
 - `send-trial-reengagement` — daily 11:00 UTC, re-engagement des essais expirés non convertis (J+1 et J+7 après expiry) ; anti-spam 10 j
 - `send-engagement` — daily 12:00 UTC, deux cas : activation J+2 (essai sans lien, anti-spam 10 j) + rétention abonné sans lien (anti-spam 30 j)
 - `send-midtrial-nudge` — daily 10:00 UTC, J+3 après inscription (68-76h) : montre le nb d'offres trouvées + jours restants + CTA /upgrade ; condition : ≥ 1 lien + ≥ 1 offre ; anti-spam 5 j
 - `send-weekly-summary` — tous les lundis 08:00 UTC, résumé hebdo des nouvelles offres ; silencieux si 0 offre ; anti-spam 6 j
+- `send-onboarding-reminder` — toutes les 30 min (:15 et :45), H+1 après inscription : "Créez votre première alerte" envoyé aux nouveaux inscrits sans lien ; fenêtre 60-90 min après création du profil
+- `send-review-request` — daily 10:00 UTC, J+3 après fin d'essai : demande d'avis ("Votre avis sur Alertemploi") avec lien vers `/avis#formulaire`
 - `_shared/` — code shared across functions (must be self-contained per Edge Functions constraint below): `parsers/` (one file per job board), `jobListParser.ts` (dispatches to the right parser per `JobSite`/`SiteProvider`), `emails/`, `subscription.ts` (trial/plan gating), `fetchLinkContent.ts` (JobSpy/Browserless fetch shared by `scan-urls` and `cron-scan`), `advancedMatching.ts` (Pro company blacklist), `urlSafety.ts` (SSRF guard)
 
 ### Web app (`apps/webapp/src/app/`)
-App Router structure: `dashboard/` (main authenticated view), `jobs/[jobId]/` (job detail), `links/` (saved searches), `auth/` (login/register/reset via Supabase Auth), `menu/` (mobile slide-in modal, see `components/MenuDrawer.tsx`), `upgrade/` (plan selection / Stripe checkout), `blacklist/` (Pro company blacklist), `legal/`, `privacy/`, `cgv/`.
+App Router structure: `dashboard/` (main authenticated view), `jobs/[jobId]/` (job detail), `links/` (saved searches), `auth/` (login/register/reset via Supabase Auth), `menu/` (mobile slide-in modal, see `components/MenuDrawer.tsx`), `upgrade/` (plan selection / Stripe checkout), `blacklist/` (Pro company blacklist), `avis/` (page d'avis / formulaire feedback, lien dans les emails send-review-request), `legal/`, `privacy/`, `cgv/`.
 
 ---
 
@@ -250,15 +252,16 @@ Testé end-to-end avec compte `+test2` (supprimé après test) :
   with `sql=select timestamp, event_message from function_logs ...` (the CLI has no `functions logs`).
 - **SQL without `supabase link`**: `POST api.supabase.com/v1/projects/{ref}/database/query` with a
   personal access token. No local migration history — schema/grant changes are applied to the remote DB.
-- **pg_cron jobs** (9 active):
+- **pg_cron jobs** (10 active):
   - `auto-scan-jobs` every 30 min → `cron-scan`
   - `daily-health-check` daily 05:00 UTC → `health-check` (checks jobs inserted + emails sent in last 24h, emails report to founder)
   - `daily-trial-reminders` daily 09:00 → `send-trial-reminder`
   - `daily-midtrial-nudge` daily 10:00 UTC → `send-midtrial-nudge` (J+3 : offres détectées + jours restants)
+  - `daily-review-requests` daily 10:00 UTC → `send-review-request` (J+3 après fin d'essai : demande d'avis)
   - `daily-trial-reengagement` daily 11:00 UTC → `send-trial-reengagement` (essais expirés J+1/J+7 non convertis)
   - `daily-engagement` daily 12:00 UTC → `send-engagement` (activation J+2 + rétention abonnés sans lien)
-  - `send-onboarding-reminder` every hour → `send-onboarding-reminder` (email J+1 aux nouveaux inscrits)
-  - `hourly-watchdog` every hour (:10) → `watchdog` (alerte si scan en panne depuis 90 min)
+  - `send-onboarding-reminder` toutes les 30 min (:15 et :45) → `send-onboarding-reminder` (H+1 après inscription si aucun lien créé)
+  - `hourly-watchdog` every hour (:10) → `watchdog` (alerte si scan en panne depuis 4h, cooldown 3h)
   - `weekly-summary` every Monday 08:00 UTC → `send-weekly-summary` (résumé hebdo offres)
   `cron.job` stores `F2A_WEBHOOK_SECRET` in plaintext in its command (standard pg_cron + pg_net pattern, not API-exposed).
 - **Postgres grants gotcha**: new functions get `EXECUTE` for `PUBLIC`; revoking from `anon`/`authenticated`
