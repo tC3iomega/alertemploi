@@ -7,6 +7,7 @@ import { headers } from 'next/headers';
 import { after } from 'next/server';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
+import Anthropic from '@anthropic-ai/sdk';
 
 // Return URLs (Stripe checkout/portal) must point at the exact host the user is browsing:
 // the session cookie is host-only, so sending them back to another domain serving the same
@@ -492,6 +493,139 @@ export async function getJobNote(jobId: number): Promise<string> {
     return (data as any)?.text ?? '';
   } catch {
     return '';
+  }
+}
+
+export async function getCV(): Promise<string> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return '';
+    const { data } = await (supabase.from('profiles') as any)
+      .select('cv_text')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    return (data as any)?.cv_text ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export async function updateCV(text: string): Promise<{ error?: string }> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { error: 'Non authentifié' };
+
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+    const res = await fetch(`${supabaseUrl}/rest/v1/profiles?user_id=eq.${user.id}`, {
+      method: 'PATCH',
+      headers: {
+        'apikey': serviceRoleKey,
+        'Authorization': `Bearer ${serviceRoleKey}`,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=minimal',
+      },
+      body: JSON.stringify({ cv_text: text.trim() || null }),
+    });
+    if (!res.ok) return { error: `Erreur ${res.status}` };
+    revalidatePath('/cv');
+    return {};
+  } catch (error) {
+    return { error: getExceptionMessage(error, true) };
+  }
+}
+
+export async function matchJobWithCV(
+  jobId: number,
+): Promise<{ score: number; explanation: string; cached?: boolean } | { error: string }> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { error: 'Non authentifié' };
+
+    // Vérifier abonnement payant actif
+    const { data: profile } = await (supabase.from('profiles') as any)
+      .select('plan, subscription_ends_at, cv_text, stripe_subscription_id')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    const p = profile as any;
+    const isPaid =
+      !!p?.stripe_subscription_id &&
+      !!p?.subscription_ends_at &&
+      new Date(p.subscription_ends_at) > new Date();
+    if (!isPaid) return { error: 'Fonctionnalité réservée aux abonnés.' };
+
+    const cvText = p?.cv_text as string | null;
+    if (!cvText || cvText.trim().length < 50) {
+      return { error: 'Ajoutez votre CV dans la page /cv avant d\'analyser.' };
+    }
+
+    // Cache : si analyse < 7 jours et CV non changé, retourner le résultat existant
+    const CACHE_MS = 7 * 24 * 60 * 60 * 1000;
+    const { data: existing } = await (supabase as any)
+      .from('job_matches')
+      .select('score, explanation, analyzed_at')
+      .eq('job_id', jobId)
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (
+      existing &&
+      Date.now() - new Date((existing as any).analyzed_at).getTime() < CACHE_MS
+    ) {
+      return { score: (existing as any).score, explanation: (existing as any).explanation, cached: true };
+    }
+
+    // Charger la description de l'offre
+    const { data: job } = await (supabase.from('jobs') as any)
+      .select('title, companyName, description, location, salary, jobType')
+      .eq('id', jobId)
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (!job) return { error: 'Offre introuvable.' };
+    const j = job as any;
+    if (!j.description || j.description.trim().length < 50) {
+      return { error: 'Cette offre n\'a pas encore de description — revenez après le prochain scan.' };
+    }
+
+    // Appel Claude Haiku
+    const apiKey = process.env.ANTHROPIC_API_KEY;
+    if (!apiKey) return { error: 'Clé API Anthropic non configurée.' };
+
+    const anthropic = new Anthropic({ apiKey });
+
+    const prompt = `Tu es un expert RH. Évalue la compatibilité entre ce CV et cette offre d'emploi.
+
+CV du candidat :
+${cvText.slice(0, 4000)}
+
+Offre : ${j.title} chez ${j.companyName}${j.location ? ` — ${j.location}` : ''}${j.salary ? ` — ${j.salary}` : ''}
+${j.description.slice(0, 3000)}
+
+Donne un score de 0 à 100 et une explication concise (2 phrases max) en français expliquant les points forts et les manques principaux.
+Réponds uniquement en JSON valide : {"score": number, "explanation": string}`;
+
+    const message = await anthropic.messages.create({
+      model: 'claude-haiku-4-5',
+      max_tokens: 200,
+      messages: [{ role: 'user', content: prompt }],
+    });
+
+    const raw = (message.content[0] as { type: string; text: string }).text.trim();
+    const parsed = JSON.parse(raw.replace(/^```json\n?/, '').replace(/\n?```$/, ''));
+    const score = Math.max(0, Math.min(100, Math.round(Number(parsed.score))));
+    const explanation = String(parsed.explanation).slice(0, 500);
+
+    // Upsert dans job_matches
+    await (supabase as any).from('job_matches').upsert(
+      { job_id: jobId, user_id: user.id, score, explanation, analyzed_at: new Date().toISOString() },
+      { onConflict: 'user_id,job_id' },
+    );
+
+    return { score, explanation };
+  } catch (error) {
+    return { error: getExceptionMessage(error, true) };
   }
 }
 
