@@ -85,10 +85,10 @@ export async function fetchLinkContent({
       const browserlessBody = isWTTJ
         ? {
             url: link.url,
-            waitFor: 8000,
+            waitForTimeout: 8000,
             bestAttempt: true,
           }
-        : { url: link.url, waitFor: 3000 };
+        : { url: link.url, waitForTimeout: 3000 };
       const response = await fetch(`https://production-sfo.browserless.io/content?token=${browserlessApiKey}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

@@ -41,7 +41,7 @@ function extractApiParams(url: string): URLSearchParams {
   const parsed = new URL(url);
   const params = new URLSearchParams();
 
-  const motsCles = parsed.searchParams.get('motsCles');
+  const motsCles = parsed.searchParams.get('motsCles') ?? parsed.searchParams.get('q');
   if (motsCles) params.set('motsCles', motsCles);
 
   // fonctions = job function codes (multiple allowed)
