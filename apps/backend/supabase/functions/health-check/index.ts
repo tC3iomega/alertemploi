@@ -53,6 +53,13 @@ Deno.serve(async (req) => {
     const links = (await db('links?select=user_id')) as { user_id: string }[];
     const activeLinks = links.filter((l) => activeIds.includes(l.user_id));
 
+    // Paying subscribers (subscription active via Stripe, not just trial)
+    const payingProfiles = (await db(
+      `profiles?select=user_id&subscription_ends_at=gt.${new Date().toISOString()}`,
+    )) as { user_id: string }[];
+    const payingIds = new Set(payingProfiles.map((p) => p.user_id));
+    const payingLinks = activeLinks.filter((l) => payingIds.has(l.user_id));
+
     const recentJobs = activeIds.length > 0
       ? (await db(`jobs?select=id&created_at=gte.${since}&user_id=in.(${activeIds.join(',')})`)) as unknown[]
       : [];
@@ -68,7 +75,7 @@ Deno.serve(async (req) => {
       ? `dernière offre il y a ${Math.round(hoursSinceLastJob)}h`
       : 'aucune offre en base';
 
-    facts.push(`${activeIds.length} compte(s) actif(s), ${activeLinks.length} alerte(s) scannée(s)`);
+    facts.push(`${activeIds.length} compte(s) actif(s) dont ${payingProfiles.length} abonné(s) payant(s), ${activeLinks.length} alerte(s) scannée(s)`);
     facts.push(`${recentJobs.length} offre(s) nouvelles en 24h (${lastJobStr})`);
 
     // --- what MailerSend actually did -----------------------------------------------------
@@ -102,12 +109,11 @@ Deno.serve(async (req) => {
     if (recentJobs.length > 0 && recentMessages.length === 0) {
       problems.push(`${recentJobs.length} offres trouvées mais aucun email envoyé`);
     }
-    if (activeLinks.length > 0 && recentJobs.length === 0) {
+    // Only alert if paying subscribers have active links (trials alone = no alarm)
+    if (payingLinks.length > 0 && recentJobs.length === 0) {
       if (hoursSinceLastJob > 4) {
-        // No new job in 4h despite active links → real outage
-        problems.push(`Aucune offre insérée depuis ${Math.round(hoursSinceLastJob)}h avec ${activeLinks.length} alerte(s) active(s) — scan en panne ?`);
+        problems.push(`Aucune offre insérée depuis ${Math.round(hoursSinceLastJob)}h avec ${payingLinks.length} alerte(s) d'abonné(s) payant(s) — scan en panne ?`);
       }
-      // If < 4h: normal (all duplicates). Already reported in facts.
     }
 
     verdict = problems.length === 0 ? 'ok' : 'alert';
