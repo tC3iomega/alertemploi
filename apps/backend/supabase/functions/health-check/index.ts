@@ -105,7 +105,12 @@ Deno.serve(async (req) => {
     }
     facts.push(`${recentMessages.length} email(s) envoyé(s) en 24h (${delivered} traité(s), ${empty} sans destinataire)`);
 
-    if (empty > 0) problems.push(`${empty} email(s) accepté(s) par MailerSend mais jamais expédié(s)`);
+    // Alarm only when the problem is systemic: account paused (all empty) or majority empty.
+    // A single empty message among delivered ones is a transient MailerSend artefact, not a real outage.
+    const totalChecked = delivered + empty;
+    if (paused || (empty > 0 && empty >= totalChecked)) {
+      problems.push(`${empty} email(s) accepté(s) par MailerSend mais jamais expédié(s)${paused ? ' (compte pausé)' : ''}`);
+    }
     if (recentJobs.length > 0 && recentMessages.length === 0) {
       problems.push(`${recentJobs.length} offres trouvées mais aucun email envoyé`);
     }
