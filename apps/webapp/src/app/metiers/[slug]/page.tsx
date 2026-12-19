@@ -6,6 +6,7 @@ import { PageShell, Section } from '../../alertes/shell';
 import { SITE_URL, truncateDescription } from '../../seo';
 import { CITIES } from '../cities';
 import { JOBS, getJob } from '../jobs';
+import { jobHowToFaq, relatedTitles } from '../market';
 
 export function generateStaticParams() {
   return JOBS.map((job) => ({ slug: job.slug }));
@@ -31,6 +32,8 @@ export default async function JobPage({ params }: { params: Promise<{ slug: stri
   if (!job) notFound();
 
   const siblings = JOBS.filter((j) => j.slug !== job.slug).slice(0, 3);
+  const titles = relatedTitles(job);
+  const faq = [jobHowToFaq(job), ...job.faq];
 
   const jsonLd = [
     {
@@ -45,7 +48,7 @@ export default async function JobPage({ params }: { params: Promise<{ slug: stri
     {
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
-      mainEntity: job.faq.map((item) => ({
+      mainEntity: faq.map((item) => ({
         '@type': 'Question',
         name: item.question,
         acceptedAnswer: { '@type': 'Answer', text: item.answer },
@@ -73,9 +76,29 @@ export default async function JobPage({ params }: { params: Promise<{ slug: stri
           ))}
         </ul>
         <p style={{ marginTop: 12 }}>
-          Chacune de ces pages explique comment récupérer l&apos;adresse de votre recherche sur le site concerné.
+          France Travail, Indeed et LinkedIn se configurent directement dans Alertemploi : vous saisissez le métier et la
+          ville, nous créons l&apos;alerte. Pour les autres sites, chaque page explique comment récupérer l&apos;adresse de
+          votre recherche.
         </p>
       </Section>
+
+      {titles.length > 0 && (
+        <Section title={`Les intitulés à surveiller en plus de « ${job.name} »`}>
+          <p>
+            Les recruteurs n&apos;emploient pas tous le même titre pour un poste de {job.name}. Pour ne rien manquer,
+            créez une alerte pour chacun de ces intitulés proches :
+          </p>
+          <ul style={{ paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10 }}>
+            {titles.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+          <p style={{ marginTop: 12 }}>
+            Le nombre d&apos;alertes n&apos;est pas limité : chaque variante est relue toutes les 30 minutes au même titre
+            que votre recherche principale.
+          </p>
+        </Section>
+      )}
 
       <Section title="Régler votre recherche avant de créer l'alerte">
         <ul style={{ paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -112,7 +135,7 @@ export default async function JobPage({ params }: { params: Promise<{ slug: stri
       </Section>
 
       <Section title="Questions fréquentes">
-        {job.faq.map((item) => (
+        {faq.map((item) => (
           <div key={item.question} style={{ marginBottom: 16 }}>
             <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 4 }}>{item.question}</h3>
             <p style={{ margin: 0 }}>{item.answer}</p>

@@ -6,6 +6,7 @@ import { PageShell, Section } from '../../../alertes/shell';
 import { SITE_URL, truncateDescription } from '../../../seo';
 import { JOBS, getJob } from '../../jobs';
 import { CITIES, getCity } from '../../cities';
+import { cityFaq, marketParagraph, relatedTitles } from '../../market';
 
 export function generateStaticParams() {
   return JOBS.flatMap((job) => CITIES.map((city) => ({ slug: job.slug, city: city.slug })));
@@ -45,6 +46,8 @@ export default async function JobCityPage({
 
   const otherCities = CITIES.filter((c) => c.slug !== city.slug);
   const siblings = JOBS.filter((j) => j.slug !== job.slug).slice(0, 3);
+  const titles = relatedTitles(job);
+  const faq = [...cityFaq(job, city), ...job.faq];
 
   const jsonLd = [
     {
@@ -60,7 +63,7 @@ export default async function JobCityPage({
     {
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
-      mainEntity: job.faq.map((item) => ({
+      mainEntity: faq.map((item) => ({
         '@type': 'Question',
         name: item.question,
         acceptedAnswer: { '@type': 'Answer', text: item.answer },
@@ -89,19 +92,30 @@ export default async function JobCityPage({
           ))}
         </ul>
         <p style={{ marginTop: 12 }}>
-          Chacune de ces pages explique comment récupérer l&apos;adresse de votre recherche avec un filtre géographique
-          sur {city.name}.
+          France Travail, Indeed et LinkedIn se configurent directement dans Alertemploi : vous saisissez le métier et
+          {' '}{city.name}, nous créons l&apos;alerte. Pour les autres sites, chaque page explique comment récupérer
+          l&apos;adresse d&apos;une recherche filtrée sur {city.name}.
         </p>
       </Section>
 
       <Section title={`Spécificités du marché à ${city.name}`}>
-        <p>{city.tip}</p>
+        <p>{marketParagraph(job, city)}</p>
+        <p style={{ marginTop: 12 }}>{city.tip}</p>
         <ul style={{ paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12 }}>
           {job.tips.map((tip) => (
             <li key={tip}>{tip}</li>
           ))}
         </ul>
       </Section>
+
+      {titles.length > 0 && (
+        <Section title={`Intitulés à surveiller à ${city.name}`}>
+          <p>
+            Selon l&apos;employeur, un poste de {job.name} à {city.name} peut être publié sous : {titles.join(', ')}.
+            Une alerte par intitulé évite de passer à côté d&apos;une offre rédigée autrement.
+          </p>
+        </Section>
+      )}
 
       <Section title="Ce que fait Alertemploi ensuite">
         <p>
@@ -130,7 +144,7 @@ export default async function JobCityPage({
       </Section>
 
       <Section title="Questions fréquentes">
-        {job.faq.map((item) => (
+        {faq.map((item) => (
           <div key={item.question} style={{ marginBottom: 16 }}>
             <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 4 }}>{item.question}</h3>
             <p style={{ margin: 0 }}>{item.answer}</p>

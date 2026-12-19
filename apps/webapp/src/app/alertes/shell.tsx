@@ -51,7 +51,7 @@ export function PageShell({
         </h1>
         {/* Byline E-E-A-T — signale à Google qu'un auteur identifié a produit et mis à jour le contenu. */}
         <p style={{ fontSize: 12, color: 'var(--ae-text-subtle)', marginBottom: 20 }}>
-          Par l&apos;équipe Alertemploi · Mis à jour novembre 2026
+          Par l&apos;équipe Alertemploi · Mis à jour décembre 2026
         </p>
         <p style={{ fontSize: 16, lineHeight: 1.7, color: 'var(--ae-text-body)', marginBottom: 32 }}>{intro}</p>
 

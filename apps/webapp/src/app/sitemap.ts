@@ -7,6 +7,8 @@ import { SITE_URL } from './seo';
 
 // Dates fixes : évite de signaler un changement à chaque déploiement et gaspiller le budget de crawl.
 const STATIC_DATE = new Date('2026-11-01');
+// Contenu métier/ville enrichi le 19 décembre 2026.
+const METIERS_DATE = new Date('2026-12-19');
 const LEGAL_DATE = new Date('2026-07-01');
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -23,14 +25,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/metiers`, lastModified: STATIC_DATE, changeFrequency: 'monthly', priority: 0.9 },
     ...JOBS.map((job) => ({
       url: `${SITE_URL}/metiers/${job.slug}`,
-      lastModified: STATIC_DATE,
+      lastModified: METIERS_DATE,
       changeFrequency: 'monthly' as const,
       priority: 0.7,
     })),
     ...JOBS.flatMap((job) =>
       CITIES.map((city) => ({
         url: `${SITE_URL}/metiers/${job.slug}/${city.slug}`,
-        lastModified: STATIC_DATE,
+        lastModified: METIERS_DATE,
         changeFrequency: 'monthly' as const,
         priority: 0.6,
       })),
