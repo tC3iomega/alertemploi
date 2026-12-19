@@ -43,6 +43,7 @@ export default function RegisterPage() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState('');
+  const [emailSent, setEmailSent] = useState(false);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
@@ -80,11 +81,11 @@ export default function RegisterPage() {
     setError(null);
 
     const supabase = createClient();
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=/links/new`,
         captchaToken: captchaToken ?? undefined,
       },
     });
@@ -97,8 +98,26 @@ export default function RegisterPage() {
       return;
     }
 
+    // Supabase ne renvoie pas d'erreur pour un email déjà inscrit (anti-énumération) :
+    // l'utilisateur renvoyé n'a alors aucune identité.
+    if (data.user && data.user.identities?.length === 0) {
+      setError('Un compte existe déjà avec cet email. Connectez-vous ou réinitialisez votre mot de passe.');
+      setIsSubmitting(false);
+      if (widgetId.current) (window as any).turnstile?.reset(widgetId.current);
+      setCaptchaToken(null);
+      return;
+    }
+
     posthog?.capture('signup', { method: 'email' });
-    router.push('/links/new');
+
+    // Session immédiate (confirmation email désactivée) : on enchaîne sur la création d'alerte.
+    if (data.session) {
+      router.push('/links/new');
+      return;
+    }
+    // Sinon l'utilisateur n'a pas de session tant qu'il n'a pas cliqué le lien reçu par email.
+    setIsSubmitting(false);
+    setEmailSent(true);
   }
 
   async function handleGoogleSignup() {
@@ -110,6 +129,55 @@ export default function RegisterPage() {
         redirectTo: `${window.location.origin}/auth/callback?next=/links/new`,
       },
     });
+  }
+
+  if (emailSent) {
+    return (
+      <main style={{
+        minHeight: '100vh', background: 'var(--ae-bg)',
+        display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center',
+        fontFamily: 'inherit', padding: '24px 16px',
+      }}>
+        <div style={{ marginBottom: 36 }}>
+          <Link href="/" style={{ textDecoration: 'none' }}>
+            <Logo />
+          </Link>
+        </div>
+        <div style={{
+          background: 'var(--ae-surface)', borderRadius: 14,
+          border: '0.5px solid var(--ae-border)', padding: '36px 40px',
+          width: '100%', maxWidth: 400, textAlign: 'center',
+          boxShadow: '0 4px 24px rgba(0,0,0,0.06)',
+        }}>
+          <div style={{
+            width: 52, height: 52, borderRadius: '50%', background: 'var(--ae-blue-bg)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            margin: '0 auto 20px', fontSize: 24,
+          }}>✉️</div>
+          <h1 style={{ fontSize: 20, fontWeight: 700, color: 'var(--ae-text)', marginBottom: 10, letterSpacing: -0.5 }}>
+            Vérifiez votre boîte mail
+          </h1>
+          <p style={{ fontSize: 14, color: 'var(--ae-text-muted)', lineHeight: 1.6, marginBottom: 6 }}>
+            Nous avons envoyé un lien de confirmation à <strong style={{ color: 'var(--ae-text)' }}>{email}</strong>.
+            Cliquez dessus pour activer votre compte et créer votre première alerte.
+          </p>
+          <p style={{ fontSize: 12, color: 'var(--ae-text-subtle)', lineHeight: 1.6, marginTop: 16 }}>
+            Rien reçu ? Regardez dans vos courriers indésirables, ou{' '}
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              style={{
+                background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                color: 'var(--ae-primary)', fontSize: 12, textDecoration: 'underline',
+              }}
+            >
+              réessayez avec une autre adresse
+            </button>.
+          </p>
+        </div>
+      </main>
+    );
   }
 
   return (

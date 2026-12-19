@@ -40,12 +40,19 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const turnstileRef = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('notice') === 'confirmed') {
+      setNotice('Votre adresse email est confirmée. Connectez-vous avec votre email et votre mot de passe pour continuer.');
+    }
+  }, []);
 
   useEffect(() => {
     const render = () => {
@@ -204,6 +211,16 @@ export default function LoginPage() {
               </button>
             </div>
           </div>
+
+          {notice && !error && (
+            <div style={{
+              background: 'var(--ae-blue-bg-soft)', border: '1px solid var(--ae-blue-bg)',
+              borderRadius: 8, padding: '10px 14px',
+              fontSize: 13, color: 'var(--ae-primary-strong)', marginBottom: 18,
+            }}>
+              {notice}
+            </div>
+          )}
 
           {error && (
             <div style={{
