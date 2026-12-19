@@ -70,13 +70,13 @@ Deno.serve(async (req) => {
   const cooldownISO  = new Date(now.getTime() - ALERT_COOLDOWN_MS).toISOString();
 
   try {
-    // 1. Y a-t-il des utilisateurs actifs avec des liens ?
+    // 1. Y a-t-il des abonnés payants avec des liens ? (les essais seuls ne déclenchent pas d'alerte)
     const activeProfiles = (await dbGet(
-      `profiles?select=user_id&or=(trial_ends_at.gt.${now.toISOString()},subscription_ends_at.gt.${now.toISOString()})`,
+      `profiles?select=user_id&subscription_ends_at=gt.${now.toISOString()}`,
     )) as { user_id: string }[];
 
     if (activeProfiles.length === 0) {
-      return new Response(JSON.stringify({ status: 'skip', reason: 'no_active_users' }), {
+      return new Response(JSON.stringify({ status: 'skip', reason: 'no_paying_users' }), {
         headers: { 'Content-Type': 'application/json' },
       });
     }

@@ -172,6 +172,32 @@ verify_jwt = false
 [functions.send-trial-reminder]
 verify_jwt = false
 
+# Appelées par pg_cron avec F2A_WEBHOOK_SECRET (pas un JWT) : le gateway les rejetterait en 401
+# si verify_jwt restait à true. Chacune vérifie le secret elle-même.
+[functions.watchdog]
+verify_jwt = false
+
+[functions.health-check]
+verify_jwt = false
+
+[functions.send-midtrial-nudge]
+verify_jwt = false
+
+[functions.send-onboarding-reminder]
+verify_jwt = false
+
+[functions.send-review-request]
+verify_jwt = false
+
+[functions.send-engagement]
+verify_jwt = false
+
+[functions.send-weekly-summary]
+verify_jwt = false
+
+[functions.send-trial-reengagement]
+verify_jwt = false
+
 # Must stay true: the function trusts the JWT's role claim (service_role only), which is
 # only safe because the gateway has verified the signature first.
 [functions.send-welcome-email]
